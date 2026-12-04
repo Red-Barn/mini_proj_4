@@ -1,21 +1,17 @@
 
 package com.aivle.library_backend.controller;
 
-import com.aivle.library_backend.dto.*;
+import com.aivle.library_backend.domain.Review;
 import com.aivle.library_backend.service.ReviewService;
-
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Positive;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
-@Validated
 @RequestMapping("/api")
 public class ReviewController {
 
@@ -27,47 +23,58 @@ public class ReviewController {
 
     // 후기 등록
     @PostMapping("/books/{bookId}/reviews")
-    public ResponseEntity<ReviewResponse> createReview(
-            @PathVariable @Positive Long bookId,
-            @Valid @RequestBody ReviewCreateRequest request) {
+    public ResponseEntity<Review> createReview(
+            @PathVariable Long bookId,
+            @RequestBody Map<String, Object> request) {
 
-        ReviewResponse response =
-                reviewService.createReview(bookId, request);
+        Long userId = Long.valueOf(
+                request.get("userId").toString()
+        );
+
+        String content = request.get("content").toString();
+
+        Review review = reviewService.createReview(
+                bookId,
+                userId,
+                content
+        );
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(response);
+                .body(review);
     }
 
     // 도서별 후기 목록 조회
     @GetMapping("/books/{bookId}/reviews")
-    public List<ReviewResponse> getReviewsByBook(
-            @PathVariable @Positive Long bookId) {
+    public List<Review> getReviewsByBook(
+            @PathVariable Long bookId) {
 
         return reviewService.getReviewsByBook(bookId);
     }
 
     // 후기 상세 조회
     @GetMapping("/reviews/{reviewId}")
-    public ReviewResponse getReview(
-            @PathVariable @Positive Long reviewId) {
+    public Review getReview(
+            @PathVariable Long reviewId) {
 
         return reviewService.getReview(reviewId);
     }
 
     // 후기 수정
     @PatchMapping("/reviews/{reviewId}")
-    public ReviewResponse updateReview(
-            @PathVariable @Positive Long reviewId,
-            @Valid @RequestBody ReviewUpdateRequest request) {
+    public Review updateReview(
+            @PathVariable Long reviewId,
+            @RequestBody Map<String, Object> request) {
 
-        return reviewService.updateReview(reviewId, request);
+        String content = request.get("content").toString();
+
+        return reviewService.updateReview(reviewId, content);
     }
 
     // 후기 삭제
     @DeleteMapping("/reviews/{reviewId}")
     public ResponseEntity<Void> deleteReview(
-            @PathVariable @Positive Long reviewId) {
+            @PathVariable Long reviewId) {
 
         reviewService.deleteReview(reviewId);
 

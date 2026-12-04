@@ -1,3 +1,4 @@
+
 package com.aivle.library_backend.domain;
 
 import jakarta.persistence.*;
@@ -20,9 +21,6 @@ public class Review {
     @Column(nullable = false, length = 2000)
     private String content;
 
-    @Column(nullable = false)
-    private Integer rating;
-
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -35,13 +33,11 @@ public class Review {
     public Review(
             Long bookId,
             Long userId,
-            String content,
-            Integer rating
+            String content
     ) {
         this.bookId = bookId;
         this.userId = userId;
         this.content = content;
-        this.rating = rating;
     }
 
     @PrePersist
@@ -56,9 +52,8 @@ public class Review {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public void update(String content, Integer rating) {
+    public void update(String content) {
         this.content = content;
-        this.rating = rating;
     }
 
     public Long getId() {
@@ -75,10 +70,6 @@ public class Review {
 
     public String getContent() {
         return content;
-    }
-
-    public Integer getRating() {
-        return rating;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -2,7 +2,6 @@
 package com.aivle.library_backend.service;
 
 import com.aivle.library_backend.domain.Review;
-import com.aivle.library_backend.dto.*;
 import com.aivle.library_backend.repository.ReviewRepository;
 
 import org.springframework.stereotype.Service;
@@ -24,54 +23,43 @@ public class ReviewService {
 
     // 후기 등록
     @Transactional
-    public ReviewResponse createReview(
-            Long bookId, ReviewCreateRequest request) {
+    public Review createReview(
+            Long bookId, Long userId, String content) {
 
         Review review = new Review(
                 bookId,
-                request.userId(),
-                request.content(),
-                request.rating()
+                userId,
+                content
         );
 
-        Review savedReview = reviewRepository.saveAndFlush(review);
-
-        return ReviewResponse.from(savedReview);
+        return reviewRepository.saveAndFlush(review);
     }
 
     // 도서별 후기 목록 조회
-    public List<ReviewResponse> getReviewsByBook(Long bookId) {
+    public List<Review> getReviewsByBook(Long bookId) {
 
         return reviewRepository
-                .findByBookIdOrderByCreatedAtDesc(bookId)
-                .stream()
-                .map(ReviewResponse::from)
-                .toList();
+                .findByBookIdOrderByCreatedAtDesc(bookId);
     }
 
     // 후기 상세 조회
-    public ReviewResponse getReview(Long reviewId) {
+    public Review getReview(Long reviewId) {
 
-        Review review = findReview(reviewId);
-
-        return ReviewResponse.from(review);
+        return findReview(reviewId);
     }
 
     // 후기 수정
     @Transactional
-    public ReviewResponse updateReview(
-            Long reviewId, ReviewUpdateRequest request) {
+    public Review updateReview(
+            Long reviewId, String content) {
 
         Review review = findReview(reviewId);
 
-        review.update(
-                request.content(),
-                request.rating()
-        );
+        review.update(content);
 
         reviewRepository.flush();
 
-        return ReviewResponse.from(review);
+        return review;
     }
 
     // 후기 삭제
