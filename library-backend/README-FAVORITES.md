@@ -1,13 +1,13 @@
 # FAVORITES 즐겨찾기
 
-즐겨찾기 기능별 패키지 favorites 안에 4개 파일로 구성
+팀 공통 계층별 폴더에 즐겨찾기 파일을 각각 배치
 
 | 위치 | 역할 |
 |---|---|
-| favorites/Favorite.java | favorites 테이블, ID·사용자 ID·도서 ID·추가 시각 |
-| favorites/FavoriteRepository.java | 사용자별 조회·중복 확인·삭제·도서 존재 확인 |
-| favorites/FavoriteService.java | 즐겨찾기 로직과 트랜잭션 |
-| favorites/FavoriteController.java | API 3개와 로그인·USER 권한 확인 |
+| domain/Favorite.java | favorites 테이블, ID·사용자 ID·도서 ID·추가 시각 |
+| repository/FavoriteRepository.java | 사용자별 조회·중복 확인·삭제·도서 존재 확인 |
+| service/FavoriteService.java | 즐겨찾기 로직과 트랜잭션 |
+| controller/FavoriteController.java | API 3개와 로그인·USER 권한 확인 |
 
 ## API
 

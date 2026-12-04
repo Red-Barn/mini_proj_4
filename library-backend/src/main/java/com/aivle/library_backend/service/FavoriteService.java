@@ -1,4 +1,8 @@
-package com.aivle.library_backend.favorites;
+package com.aivle.library_backend.service;
+
+import com.aivle.library_backend.domain.Favorite;
+import com.aivle.library_backend.repository.FavoriteRepository;
+
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

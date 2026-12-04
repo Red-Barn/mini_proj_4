@@ -1,5 +1,8 @@
 package com.aivle.library_backend.favorites;
 
+import com.aivle.library_backend.controller.FavoriteController;
+import com.aivle.library_backend.service.FavoriteService;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.web.server.ResponseStatusException;

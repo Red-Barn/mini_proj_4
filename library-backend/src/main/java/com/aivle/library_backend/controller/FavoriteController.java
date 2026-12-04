@@ -1,4 +1,8 @@
-package com.aivle.library_backend.favorites;
+package com.aivle.library_backend.controller;
+
+import com.aivle.library_backend.domain.Favorite;
+import com.aivle.library_backend.service.FavoriteService;
+
 
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataIntegrityViolationException;
