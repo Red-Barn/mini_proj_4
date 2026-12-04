@@ -5,6 +5,7 @@ import com.aivle.library_backend.dto.book.BookCreateRequest;
 import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
 import com.aivle.library_backend.repository.BookRepository;
+import com.aivle.library_backend.repository.LikeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,8 +20,9 @@ import java.util.List;
 public class BookService {
 
     private final BookRepository bookRepository;
+    private final LikeRepository likeRepository;
 
-    // 1. 도서 등록
+    // 7. 도서 등록
     @Transactional
     public BookResponse createBook(BookCreateRequest request) {
         Book book = Book.builder()
@@ -31,23 +33,37 @@ public class BookService {
                 .build();
 
         Book savedBook = bookRepository.save(book);
-        return BookResponse.from(savedBook);
+        return BookResponse.from(savedBook, 0L);
     }
 
-    // 2. 도서 전체 목록 조회
-    public List<BookResponse> getAllBooks() {
-        return bookRepository.findAll().stream()
-                .map(BookResponse::from)
+    public List<BookResponse> getBooks(String keyword, String sort) {
+        String sortType = (sort == null) ? "latest" : sort.toLowerCase();
+
+        List<Book> books = switch (sortType) {
+            case "updated" -> bookRepository.findAllOrderByUpdated(keyword);
+            case "title" -> bookRepository.findAllOrderByTitle(keyword);
+            case "likes" -> bookRepository.findAllOrderByLikes(keyword);
+            default -> bookRepository.findAllOrderByLatest(keyword);
+        };
+
+        return books.stream()
+                .map(book -> BookResponse.from(book, likeRepository.countByBookId(book.getId())))
                 .toList();
     }
-
-    // 3. 도서 상세 조회
-    public BookResponse getBookById(Long id) {
-        Book book = findBookOrThrow(id);
-        return BookResponse.from(book);
+    // 10. 도서 중복 검사
+    public boolean isDuplicate(String title, String content) {
+        return bookRepository.existsByTitleAndContent(title, content);
     }
 
-    // 4. 도서 수정 및 표지 적용 (PATCH)
+    // 6. 도서 상세 조회 (likeCount, liked 포함)
+    public BookResponse getBookById(Long id, Long userId) {
+        Book book = findBookOrThrow(id);
+        long likeCount = likeRepository.countByBookId(id);
+        boolean liked = userId != null && likeRepository.existsByUserIdAndBookId(userId, id);
+        return BookResponse.from(book, likeCount, liked);
+    }
+
+    // 8, 12. 도서 수정 및 표지 적용
     @Transactional
     public BookResponse updateBook(Long id, BookUpdateRequest request) {
         Book book = findBookOrThrow(id);
@@ -57,17 +73,18 @@ public class BookService {
                 request.content(),
                 request.coverImageUrl()
         );
-        return BookResponse.from(book);
+        long likeCount = likeRepository.countByBookId(id);
+        return BookResponse.from(book, likeCount);
     }
 
-    // 5. 도서 삭제
+    // 9. 도서 삭제 (연관 좋아요 선삭제)
     @Transactional
     public void deleteBook(Long id) {
         Book book = findBookOrThrow(id);
+        likeRepository.deleteByBookId(id);
         bookRepository.delete(book);
     }
 
-    // 공통 조회 및 예외 처리 헬퍼 메서드
     private Book findBookOrThrow(Long id) {
         return bookRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(

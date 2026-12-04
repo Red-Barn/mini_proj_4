@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/books")
@@ -19,26 +19,38 @@ public class BookController {
 
     private final BookService bookService;
 
-    // 1. 도서 등록 (POST /books)
+    // 7. 도서 등록 (POST /books)
     @PostMapping
     public ResponseEntity<BookResponse> createBook(@Valid @RequestBody BookCreateRequest request) {
         BookResponse savedBook = bookService.createBook(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedBook);
     }
 
-    // 2. 도서 전체 목록 조회 (GET /books)
+    // 5. 도서 목록 조회·검색·정렬 / 10. 도서 중복 검사 (GET /books)
     @GetMapping
-    public ResponseEntity<List<BookResponse>> getAllBooks() {
-        return ResponseEntity.ok(bookService.getAllBooks());
+    public ResponseEntity<?> getBooksOrCheckDuplicate(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String content,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "latest") String sort
+    ) {
+        if (title != null && content != null) {
+            boolean duplicate = bookService.isDuplicate(title, content);
+            return ResponseEntity.ok(Map.of("duplicate", duplicate));
+        }
+        return ResponseEntity.ok(bookService.getBooks(keyword, sort));
     }
 
-    // 3. 도서 상세 조회 (GET /books/{id})
+    // 6. 도서 상세 조회 (GET /books/{id}?userId=1)
     @GetMapping("/{id}")
-    public ResponseEntity<BookResponse> getBookById(@PathVariable Long id) {
-        return ResponseEntity.ok(bookService.getBookById(id));
+    public ResponseEntity<BookResponse> getBookById(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long userId
+    ) {
+        return ResponseEntity.ok(bookService.getBookById(id, userId));
     }
 
-    // 4. 도서 수정 및 표지 적용 (PATCH /books/{id})
+    // 8, 12. 도서 수정 및 표지 적용 (PATCH /books/{id})
     @PatchMapping("/{id}")
     public ResponseEntity<BookResponse> updateBook(
             @PathVariable Long id,
@@ -47,7 +59,7 @@ public class BookController {
         return ResponseEntity.ok(bookService.updateBook(id, request));
     }
 
-    // 5. 도서 삭제 (DELETE /books/{id})
+    // 9. 도서 삭제 (DELETE /books/{id})
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
         bookService.deleteBook(id);
