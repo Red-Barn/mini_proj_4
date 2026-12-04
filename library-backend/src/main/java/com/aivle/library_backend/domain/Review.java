@@ -30,11 +30,7 @@ public class Review {
     protected Review() {
     }
 
-    public Review(
-            Long bookId,
-            Long userId,
-            String content
-    ) {
+    public Review(Long bookId, Long userId, String content) {
         this.bookId = bookId;
         this.userId = userId;
         this.content = content;
