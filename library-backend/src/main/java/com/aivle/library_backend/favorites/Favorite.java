@@ -1,4 +1,4 @@
-package com.aivle.library_backend.domain;
+package com.aivle.library_backend.favorites;
 
 import jakarta.persistence.*;
 import java.time.Instant;
