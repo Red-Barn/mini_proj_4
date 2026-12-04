@@ -2,6 +2,7 @@ package com.aivle.library_backend.service;
 
 import com.aivle.library_backend.domain.Role;
 import com.aivle.library_backend.domain.User;
+import com.aivle.library_backend.dto.user.LoginRequest;
 import com.aivle.library_backend.dto.user.SignupRequest;
 import com.aivle.library_backend.dto.user.UserResponse;
 import com.aivle.library_backend.dto.user.UserUpdateRequest;
@@ -9,6 +10,7 @@ import com.aivle.library_backend.exception.DuplicateEmailException;
 import com.aivle.library_backend.exception.UserNotFoundException;
 import com.aivle.library_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.boot.model.naming.IllegalIdentifierException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -71,5 +73,19 @@ public class UserService {
             throw new UserNotFoundException(id);
         }
         userRepository.deleteById(id);
+    }
+
+    public UserResponse login(LoginRequest request){
+        String email = request.getEmail();
+        String password = request.getPassword();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
+
+        if(!user.getPassword().equals(password)){
+            throw new IllegalArgumentException("비밀번호가 틀렸습니다.");
+        }
+
+        return UserResponse.from(user);
     }
 }

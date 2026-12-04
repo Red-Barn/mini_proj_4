@@ -1,9 +1,11 @@
 package com.aivle.library_backend.controller;
 
+import com.aivle.library_backend.dto.user.LoginRequest;
 import com.aivle.library_backend.dto.user.SignupRequest;
 import com.aivle.library_backend.dto.user.UserResponse;
 import com.aivle.library_backend.dto.user.UserUpdateRequest;
 import com.aivle.library_backend.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,5 +32,10 @@ public class UserController {
     @DeleteMapping("/users/{id}")
     public void deleteUser(@PathVariable Long id){
         userService.delete(id);
+    }
+
+    @PostMapping("/auth/login")
+    public UserResponse login(@RequestBody @Valid LoginRequest request){
+        return userService.login(request);
     }
 }
