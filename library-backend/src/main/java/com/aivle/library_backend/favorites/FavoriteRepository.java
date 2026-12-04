@@ -1,6 +1,5 @@
-package com.aivle.library_backend.repository;
+package com.aivle.library_backend.favorites;
 
-import com.aivle.library_backend.domain.Favorite;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

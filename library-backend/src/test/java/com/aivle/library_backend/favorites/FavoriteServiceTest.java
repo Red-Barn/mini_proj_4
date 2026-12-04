@@ -1,8 +1,5 @@
 package com.aivle.library_backend.favorites;
 
-import com.aivle.library_backend.domain.Favorite;
-import com.aivle.library_backend.repository.FavoriteRepository;
-import com.aivle.library_backend.service.FavoriteService;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
