@@ -1,6 +1,9 @@
 package com.aivle.library_backend.service;
 
 import com.aivle.library_backend.domain.Book;
+import com.aivle.library_backend.dto.book.BookCreateRequest;
+import com.aivle.library_backend.dto.book.BookResponse;
+import com.aivle.library_backend.dto.book.BookUpdateRequest;
 import com.aivle.library_backend.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,31 +22,42 @@ public class BookService {
 
     // 1. 도서 등록
     @Transactional
-    public Book createBook(Book book) {
-        return bookRepository.save(book);
+    public BookResponse createBook(BookCreateRequest request) {
+        Book book = Book.builder()
+                .title(request.title())
+                .author(request.author())
+                .content(request.content())
+                .coverImageUrl(request.coverImageUrl())
+                .build();
+
+        Book savedBook = bookRepository.save(book);
+        return BookResponse.from(savedBook);
     }
 
     // 2. 도서 전체 목록 조회
-    public List<Book> getAllBooks() {
-        return bookRepository.findAll();
+    public List<BookResponse> getAllBooks() {
+        return bookRepository.findAll().stream()
+                .map(BookResponse::from)
+                .toList();
     }
 
     // 3. 도서 상세 조회
-    public Book getBookById(Long id) {
-        return findBookOrThrow(id);
+    public BookResponse getBookById(Long id) {
+        Book book = findBookOrThrow(id);
+        return BookResponse.from(book);
     }
 
     // 4. 도서 수정 및 표지 적용 (PATCH)
     @Transactional
-    public Book updateBook(Long id, Book updatedBook) {
+    public BookResponse updateBook(Long id, BookUpdateRequest request) {
         Book book = findBookOrThrow(id);
         book.update(
-                updatedBook.getTitle(),
-                updatedBook.getAuthor(),
-                updatedBook.getContent(),
-                updatedBook.getCoverImageUrl()
+                request.title(),
+                request.author(),
+                request.content(),
+                request.coverImageUrl()
         );
-        return book;
+        return BookResponse.from(book);
     }
 
     // 5. 도서 삭제
