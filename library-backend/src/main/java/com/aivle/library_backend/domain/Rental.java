@@ -9,7 +9,10 @@ import java.time.temporal.ChronoUnit;
 @Entity
 @Getter
 @NoArgsConstructor
-@Table(name = "rentals", indexes = {
+@Table(name = "rentals",
+        // 대여 중인 도서는 active_book_id가 같은 행을 1개만 허용 (동시 대여 차단), 반납 후 null은 여러 개 가능
+        uniqueConstraints = @UniqueConstraint(name = "uk_rentals_active_book", columnNames = "active_book_id"),
+        indexes = {
         @Index(name = "idx_rentals_book_returned", columnList = "book_id,returned_at"), //빠르게 조회
         @Index(name = "idx_rentals_user_rented", columnList = "user_id,rented_at")})
 public class Rental {
@@ -27,16 +30,22 @@ public class Rental {
     private Instant dueAt;
     @Column(name = "returned_at") // 반납 시간, null이면 대여 중
     private Instant returnedAt;
+    @Column(name = "active_book_id") // 대여 중일 때만 book_id, 반납하면 null
+    private Long activeBookId;
 
     public Rental(long userId, long bookId, Instant rentedAt) {
         this.userId = userId;
         this.bookId = bookId;
         this.rentedAt = rentedAt;
         this.dueAt = rentedAt.plus(RENTAL_DAYS, ChronoUnit.DAYS);
+        this.activeBookId = bookId;
     }
 
-    //setter 배제용
-    public void returnBook(Instant now) { this.returnedAt = now; } //반납 처리(반납 시간 기록)
+    //setter 배제용, 반납 처리(반납 시간 기록 + 대여 중 표시 해제)
+    public void returnBook(Instant now) {
+        this.returnedAt = now;
+        this.activeBookId = null;
+    }
 
     public boolean isReturned() { return returnedAt != null; } //반납 시간 확인
 
