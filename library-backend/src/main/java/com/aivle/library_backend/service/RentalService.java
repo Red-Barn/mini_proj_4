@@ -1,8 +1,9 @@
 package com.aivle.library_backend.service;
 
-import com.aivle.library_backend.domain.Book;
 import com.aivle.library_backend.domain.Rental;
 import com.aivle.library_backend.domain.Role;
+import com.aivle.library_backend.dto.rental.BookSummary;
+import com.aivle.library_backend.dto.rental.RentalResponse;
 import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.RentalRepository;
 import com.aivle.library_backend.repository.UserRepository;
@@ -23,29 +24,6 @@ import java.util.stream.Collectors;
 public class RentalService {
     public static final int MAX_ACTIVE_RENTALS = 3;
 
-    //응답용
-    public record BookSummary(Long id, String title, String author, String coverImageUrl) {
-        static BookSummary of(Book book) {
-            return new BookSummary(book.getId(), book.getTitle(), book.getAuthor(), book.getCoverImageUrl());
-        }
-    }
-
-    public record RentalResponse(Long id, Long userId, Long bookId, BookSummary book,
-            Instant rentedAt, Instant dueAt, Instant returnedAt, Status status) {
-
-        public enum Status { RENTING, OVERDUE, RETURNED }
-
-        static RentalResponse of(Rental rental, BookSummary book, Instant now) {
-            return new RentalResponse(rental.getId(), rental.getUserId(), rental.getBookId(), book,
-                    rental.getRentedAt(), rental.getDueAt(), rental.getReturnedAt(), statusOf(rental, now));
-        }
-
-        private static Status statusOf(Rental rental, Instant now) {
-            if (rental.isReturned()) return Status.RETURNED;
-            return rental.isOverdue(now) ? Status.OVERDUE : Status.RENTING;
-        }
-    }
-
     private final RentalRepository repository;
     private final BookRepository bookRepository;
     private final UserRepository userRepository;
@@ -59,11 +37,11 @@ public class RentalService {
 
         Map<Long, BookSummary> summaries = bookRepository.findAllById(
                         rentals.stream().map(Rental::getBookId).collect(Collectors.toSet()))
-                .stream().map(BookSummary::of)
+                .stream().map(BookSummary::from)
                 .collect(Collectors.toMap(BookSummary::id, Function.identity()));
         Instant now = Instant.now();
         return rentals.stream().filter(r -> summaries.containsKey(r.getBookId()))
-                .map(r -> RentalResponse.of(r, summaries.get(r.getBookId()), now)).toList();
+                .map(r -> RentalResponse.from(r, summaries.get(r.getBookId()), now)).toList();
     }
     
     //대여
@@ -79,7 +57,7 @@ public class RentalService {
                     "대여는 최대 " + MAX_ACTIVE_RENTALS + "권까지 가능합니다 반납 후 다시 시도해 주세요");
         Instant now = Instant.now();
         Rental saved = repository.save(new Rental(userId, bookId, now));
-        return RentalResponse.of(saved, null, now);
+        return RentalResponse.from(saved, null, now);
     }
 
     //반납
@@ -94,7 +72,7 @@ public class RentalService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 반납한 도서입니다");
         Instant now = Instant.now();
         rental.returnBook(now);
-        return RentalResponse.of(rental, null, now);
+        return RentalResponse.from(rental, null, now);
     }
 
     //로그인 임시 구현에 맞춘 코드 추후 제거 할듯?
