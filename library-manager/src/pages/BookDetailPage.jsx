@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FavoriteButton from '../components/FavoriteButton'
+import LikeButton from '../components/LikeButton'
 import { useFavorites } from '../services/useFavorites'
 import '../css/BookDetailPage.css'
 
@@ -34,7 +35,8 @@ export default function BookDetailPage({ setNotice }) {
 
       try {
         const response = await fetch(`${API_BASE}/books/${encodeURIComponent(id)}`, {
-          signal: controller.signal
+          signal: controller.signal,
+          credentials: 'include'
         })
 
         if (controller.signal.aborted) return
@@ -72,7 +74,7 @@ export default function BookDetailPage({ setNotice }) {
 
     loadBook()
     return () => controller.abort()
-  }, [id, retry])
+  }, [id, retry, user?.id])
 
   useEffect(() => () => deleteController.current?.abort(), [])
 
@@ -89,7 +91,8 @@ export default function BookDetailPage({ setNotice }) {
     try {
       const response = await fetch(`${API_BASE}/books/${encodeURIComponent(id)}`, {
         method: 'DELETE',
-        signal: controller.signal
+        signal: controller.signal,
+        credentials: 'include'
       })
 
       if (!response.ok && response.status !== 404) throw new Error('delete failed')
@@ -192,11 +195,19 @@ export default function BookDetailPage({ setNotice }) {
           </aside>
 
           <div className="bd-information" style={{ position: 'relative' }}>
-            {/* 우측 상단 즐겨찾기 별 버튼 */}
-            <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 10 }}>
+            {/* 우측 상단 좋아요 및 즐겨찾기 버튼 */}
+            <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <LikeButton
+                bookId={book.id}
+                initialLiked={book.liked}
+                initialLikeCount={book.likeCount}
+                user={user}
+                onNotice={setNotice}
+                onAuthExpired={() => setNotice?.('로그인이 만료됐어요. 다시 로그인해주세요.')}
+              />
               <FavoriteButton
                 isFavorite={isFavorite(book.id)}
-          disabled={isPending(book.id)}
+                disabled={isPending(book.id)}
                 onToggle={() => toggleFavorite(book.id)}
                 size="48"
               />
