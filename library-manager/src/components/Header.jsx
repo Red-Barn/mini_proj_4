@@ -63,7 +63,7 @@ export default function Header({ user, authLoading, onLogout }) {
       {/* 3. 새 책 등록 버튼 (등록 페이지로 이동) */}
       <div className="header-actions">
         {authLoading ? <span className="header-user" role="status">확인 중…</span>
-          : user ? <><span className="header-user" title={user.email}>{user.name}님</span><button className="header-login" onClick={onLogout}>로그아웃</button></>
+          : user ? <><span className="header-user" title={user.email}>{user.name}님</span>{user.role === 'USER' && <Link to="/rentals" className="header-login">내 대여</Link>}<button className="header-login" onClick={onLogout}>로그아웃</button></>
           : <Link to="/login" className="header-login">로그인</Link>}
       {user?.role === 'ADMIN' && <Link to="/books/new" className="btn-create">
         책 등록

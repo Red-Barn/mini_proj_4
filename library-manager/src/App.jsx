@@ -8,6 +8,7 @@ import BookCreatePage from './pages/BookCreatePage'
 import BookEditPage from './pages/BookEditPage'
 import CoverGeneratePage from './pages/CoverGeneratePage'
 import LoginPage from './pages/LoginPage'
+import MyRentalsPage from './pages/MyRentalsPage'
 import FavoritesProvider from './components/FavoritesProvider'
 import { logout } from './services/authService'
 import { getCurrentUser } from './services/authService'
@@ -71,6 +72,10 @@ export default function App() {
               element={<BookEditPage/>}
             />
             <Route path="/books/cover" element={<CoverGeneratePage />} />
+            <Route
+              path="/rentals"
+              element={<MyRentalsPage user={user} authLoading={authLoading} setNotice={setNotice} onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }} />}
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </FavoritesProvider>

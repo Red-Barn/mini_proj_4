@@ -66,12 +66,13 @@ public class BookService {
         return bookRepository.existsByTitleAndContent(title, content);
     }
 
-    // 6. 도서 상세 조회 (likeCount, liked 포함)
+    // 6. 도서 상세 조회 (likeCount, liked, rentable 포함)
     public BookResponse getBookById(Long id, Long userId) {
         Book book = findBookOrThrow(id);
         long likeCount = likeRepository.countByBookId(id);
         boolean liked = userId != null && likeRepository.existsByUserIdAndBookId(userId, id);
-        return BookResponse.from(book, likeCount, liked);
+        boolean rentable = !rentalRepository.existsByBookIdAndReturnedAtIsNull(id); // 대여 중이 아니면 대여 가능
+        return BookResponse.from(book, likeCount, liked, rentable);
     }
 
     // 8, 12. 도서 수정 및 표지 적용

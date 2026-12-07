@@ -5,6 +5,7 @@ import LikeButton from '../components/LikeButton'
 import { useFavorites } from '../services/useFavorites'
 import '../css/BookDetailPage.css'
 import ReviewSection from '../components/ReviewSection'
+import { rentBook } from '../services/rentalApi'
 
 const API_BASE = '/api'
 
@@ -26,6 +27,8 @@ export default function BookDetailPage({ setNotice }) {
   const deleteController = useRef(null)
   const deleteDialog = useRef(null)
   const deleteButton = useRef(null)
+  const [renting, setRenting] = useState(false)
+  const rentLock = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -108,6 +111,28 @@ export default function BookDetailPage({ setNotice }) {
     } finally {
       deleteLock.current = false
       if (!controller.signal.aborted) setDeleting(false)
+    }
+  }
+
+  // 대여하기 (USER만)
+  async function handleRent() {
+    if (rentLock.current) return
+    rentLock.current = true
+    setRenting(true)
+    try {
+      const rental = await rentBook(id)
+      setResource(current => ({ ...current, book: { ...current.book, rentable: false } }))
+      setNotice?.(`대여했어요. 반납 예정일은 ${formatDate(rental.dueAt)}입니다.`)
+    } catch (error) {
+      if (error.message === 'UNAUTHORIZED') setNotice?.('로그인이 만료됐어요. 다시 로그인해주세요.')
+      else setNotice?.(error.message)
+      // 다른 사용자가 먼저 대여한 경우 화면도 대여 중으로 변경
+      if (error.message === '이미 대여 중인 도서입니다') {
+        setResource(current => ({ ...current, book: { ...current.book, rentable: false } }))
+      }
+    } finally {
+      rentLock.current = false
+      setRenting(false)
     }
   }
 
@@ -229,6 +254,26 @@ export default function BookDetailPage({ setNotice }) {
                 <dd>{formatDate(book.updatedAt)}</dd>
               </div>
             </dl>
+
+            {/* 대여 상태 및 대여하기 버튼 (대여는 USER만 가능) */}
+            {book.rentable != null && (
+              <div className="bd-rental">
+                <span className={`bd-rental-status ${book.rentable ? 'is-available' : 'is-rented'}`}>
+                  {book.rentable ? '대여 가능' : '대여 중'}
+                </span>
+                {user?.role === 'USER' && (
+                  <button
+                    type="button"
+                    className="bd-button bd-primary"
+                    disabled={!book.rentable || renting}
+                    onClick={handleRent}
+                  >
+                    {renting ? '대여 중…' : book.rentable ? '대여하기' : '대여 불가'}
+                  </button>
+                )}
+                {!user && <Link className="bd-rental-login" to="/login">로그인 후 대여할 수 있어요</Link>}
+              </div>
+            )}
 
             <section className="bd-story" aria-labelledby="story-title">
               <h2 id="story-title">책 소개</h2>

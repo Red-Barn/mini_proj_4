@@ -14,6 +14,7 @@ public record BookResponse(
         String coverImageUrl,
         long likeCount,
         Boolean liked,
+        Boolean rentable,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -27,12 +28,13 @@ public record BookResponse(
                 book.getCoverImageUrl(),
                 likeCount,
                 null,
+                null,
                 book.getCreatedAt(),
                 book.getUpdatedAt()
         );
     }
 
-    // 상세 조회 응답용 (liked 포함)
+    // 목록 조회 응답용 (liked 포함)
     public static BookResponse from(Book book, long likeCount, boolean liked) {
         return new BookResponse(
                 book.getId(),
@@ -42,6 +44,23 @@ public record BookResponse(
                 book.getCoverImageUrl(),
                 likeCount,
                 liked,
+                null,
+                book.getCreatedAt(),
+                book.getUpdatedAt()
+        );
+    }
+
+    // 상세 조회 응답용 (liked, 대여 가능 여부 rentable 포함)
+    public static BookResponse from(Book book, long likeCount, boolean liked, boolean rentable) {
+        return new BookResponse(
+                book.getId(),
+                book.getTitle(),
+                book.getAuthor(),
+                book.getContent(),
+                book.getCoverImageUrl(),
+                likeCount,
+                liked,
+                rentable,
                 book.getCreatedAt(),
                 book.getUpdatedAt()
         );
