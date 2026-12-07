@@ -1,4 +1,4 @@
-export default function FavoriteButton({ isFavorite, onToggle, size = 20 }) {
+export default function FavoriteButton({ isFavorite, onToggle, disabled, size = 20 }) {
   const handleClick = (e) => {
     e.preventDefault();
     e.stopPropagation(); 
@@ -11,6 +11,9 @@ export default function FavoriteButton({ isFavorite, onToggle, size = 20 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
+      aria-busy={disabled}
+      aria-pressed={isFavorite}
       onClick={handleClick}
       aria-label={isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
       style={{
