@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/books/{bookId}/likes")
@@ -22,9 +21,6 @@ public class LikeController {
             @PathVariable Long bookId,
             @AuthenticationPrincipal LoginUser loginUser
     ) {
-        if (loginUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
-        }
         likeService.addLike(bookId, loginUser.id());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -35,9 +31,6 @@ public class LikeController {
             @PathVariable Long bookId,
             @AuthenticationPrincipal LoginUser loginUser
     ) {
-        if (loginUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
-        }
         likeService.removeLike(bookId, loginUser.id());
         return ResponseEntity.noContent().build();
     }

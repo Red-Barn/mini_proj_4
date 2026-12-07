@@ -43,45 +43,33 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 
-                // 로그아웃 POST /auth/logout -> 세션 삭제 후 200
+                // 로그아웃 POST /auth/logout -> 세션 삭제 후 204
                 .logout(logout -> logout
                         .logoutUrl("/auth/logout")
-                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
 
                 // 규칙표
                 .authorizeHttpRequests(auth -> auth
-                        // h2-console
-                        .requestMatchers("/h2-console/**").permitAll()
-
-                        // 에러 메세지
-                        .requestMatchers("/error").permitAll()
-
-                        // everyone : 회원가입, 로그인 접근 가능
+                        // 누구나 (비로그인 포함)
+                        .requestMatchers("/h2-console/**", "/error").permitAll()
                         .requestMatchers("/auth/signup", "/auth/login").permitAll()
-
-                        // everyone : 도서 목록 상세 후기 조회
                         .requestMatchers(HttpMethod.GET, "/books", "/books/**").permitAll()
 
-                        // admin : 도서 등록 수정 삭제
+                        // ADMIN 전용: 도서 등록·수정·삭제
                         .requestMatchers(HttpMethod.POST, "/books").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/books/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/books/*").hasRole("ADMIN")
 
-                        // Review : 후기 작성 (USER 권한은 Service에서 확인)
-                        .requestMatchers(HttpMethod.POST, "/books/*/reviews").permitAll()
+                        // USER 전용: 좋아요, 즐겨찾기, 후기 작성·수정
+                        .requestMatchers("/books/*/likes").hasRole("USER")
+                        .requestMatchers("/books/*/favorites", "/users/me/favorites").hasRole("USER")
+                        .requestMatchers(HttpMethod.POST, "/books/*/reviews").hasRole("USER")
+                        .requestMatchers(HttpMethod.PATCH, "/reviews/*").hasRole("USER")
 
-                        // Review : 작성자 또는 ADMIN 수정 삭제
-                        .requestMatchers(HttpMethod.PATCH, "/reviews/*").permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/reviews/*").permitAll()
+                        // USER(본인 것) + ADMIN(전부): 후기 삭제
+                        .requestMatchers(HttpMethod.DELETE, "/reviews/*").hasAnyRole("USER", "ADMIN")
 
-                        // Review : ADMIN 전체 후기 조회
-                        .requestMatchers(HttpMethod.GET, "/admin/reviews").permitAll()
-
-                        // admin : 관리자 페이지
-                        // API 엔드포인트 22번 /admin/reviews 때문에 필요 만약 지운다면 필요 없음
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
-
-                        // user : 나머지 모두 가능
+                        // 나머지: 로그인만 하면 됨 (내 정보, 탈퇴, 대여 등)
                         .anyRequest().authenticated()
                 );
         return http.build();

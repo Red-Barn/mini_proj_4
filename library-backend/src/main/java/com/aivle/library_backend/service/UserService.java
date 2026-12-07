@@ -45,7 +45,7 @@ public class UserService {
         String password = request.getPassword();
 
         if(userRepository.existsByEmail(email)){
-            throw new CustomException(HttpStatus.CONFLICT, "이미 사용중인 이메일 입니다. : " + email);
+            throw new CustomException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
         }
 
         User user = User.builder()
@@ -69,7 +69,7 @@ public class UserService {
 
         if(request.getEmail() != null && !newEmail.equals(existing.getEmail())){
             if(userRepository.existsByEmail(newEmail)){
-                throw new CustomException(HttpStatus.CONFLICT, "이미 사용중인 이메일 입니다. : " + newEmail);
+                throw new CustomException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
             }
             existing.changeEmail(request.getEmail());
         }
@@ -97,10 +97,10 @@ public class UserService {
 
         User user = userRepository.findByEmail(email)
                 .filter(u -> !u.isDeleted())
-                .orElseThrow(() -> new CustomException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."));
+                .orElseThrow(() -> new CustomException(HttpStatus.UNAUTHORIZED, "아이디(이메일) 또는 비밀번호가 올바르지 않습니다."));
 
         if(!passwordEncoder.matches(password, user.getPassword())){
-            throw new CustomException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
+            throw new CustomException(HttpStatus.UNAUTHORIZED, "아이디(이메일) 또는 비밀번호가 올바르지 않습니다.");
         }
 
         return UserResponse.from(user);

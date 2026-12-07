@@ -9,25 +9,9 @@ async function authRequest(path, options = {}) {
   
   if (!response.ok) {
     const errorData = await response.json().catch(() => null)
-    const serverMessage = errorData?.message || errorData?.error
 
-    if (serverMessage && typeof serverMessage === 'string' && response.status < 500) {
-      throw new Error(serverMessage)
-    }
-
-    if (path === '/auth/login') {
-      if (response.status === 400 || response.status === 401 || response.status === 404) {
-        throw new Error('아이디(이메일) 또는 비밀번호가 올바르지 않습니다.')
-      }
-    }
-
-    if (path === '/auth/signup') {
-      if (response.status === 409) {
-        throw new Error('이미 가입된 이메일입니다.')
-      }
-      if (response.status === 400) {
-        throw new Error('입력한 회원가입 정보를 다시 확인해주세요. (비밀번호 8자 이상 등)')
-      }
+    if(errorData?.message && response.status < 500){
+      throw new Error(errorData.message)
     }
 
     if (response.status >= 500) {
