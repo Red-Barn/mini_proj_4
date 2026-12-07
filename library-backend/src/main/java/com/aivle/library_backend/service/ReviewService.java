@@ -2,7 +2,10 @@
 package com.aivle.library_backend.service;
 
 import com.aivle.library_backend.domain.Review;
+import com.aivle.library_backend.domain.User;
+import com.aivle.library_backend.domain.Role;
 import com.aivle.library_backend.repository.ReviewRepository;
+import com.aivle.library_backend.repository.UserRepository;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -17,51 +20,59 @@ import java.util.List;
 public class ReviewService {
 
     private final ReviewRepository reviewRepository;
+    private final UserRepository userRepository;
 
-    public ReviewService(ReviewRepository reviewRepository) {
+    public ReviewService(
+            ReviewRepository reviewRepository,
+            UserRepository userRepository) {
         this.reviewRepository = reviewRepository;
+        this.userRepository = userRepository;
     }
 
-    // 후기 등록
+    // 19. 후기 등록 (USER)
     @Transactional
     public Review createReview(
             Long bookId, Long userId, String content) {
+
+        User user = findUser(userId);
+
+        if (user.getRole() != Role.USER) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "일반 사용자만 후기를 작성할 수 있습니다."
+            );
+        }
 
         validateContent(content);
 
         Review review = new Review(
                 bookId,
-                userId,
+                user.getId(),
                 content
         );
 
         return reviewRepository.saveAndFlush(review);
     }
 
-    // 도서별 후기 목록 조회
+    // 18. 도서별 후기 목록 조회
     public List<Review> getReviewsByBook(Long bookId) {
 
         return reviewRepository
                 .findByBookIdOrderByCreatedAtDesc(bookId);
     }
 
-    // 관리자 전체 후기 목록 조회
-    public List<Review> getAllReviews() {
-
-        return reviewRepository.findAll(
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
-    }
-
-    // 후기 수정 (작성자 또는 ADMIN)
+    // 20. 후기 수정 (작성자 또는 ADMIN)
     @Transactional
     public Review updateReview(
-            Long reviewId, Long userId,
-            boolean isAdmin, String content) {
+            Long reviewId, Long userId, String content) {
 
+        User user = findUser(userId);
         Review review = findReview(reviewId);
 
-        if (!review.getUserId().equals(userId) && !isAdmin) {
+        boolean isAdmin = user.getRole() == Role.ADMIN;
+        boolean isAuthor = review.getUserId().equals(user.getId());
+
+        if (!isAuthor && !isAdmin) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "후기 수정 권한이 없습니다."
@@ -77,14 +88,17 @@ public class ReviewService {
         return review;
     }
 
-    // 후기 삭제 (작성자 또는 ADMIN)
+    // 21. 후기 삭제 (작성자 또는 ADMIN)
     @Transactional
-    public void deleteReview(
-            Long reviewId, Long userId, boolean isAdmin) {
+    public void deleteReview(Long reviewId, Long userId) {
 
+        User user = findUser(userId);
         Review review = findReview(reviewId);
 
-        if (!review.getUserId().equals(userId) && !isAdmin) {
+        boolean isAdmin = user.getRole() == Role.ADMIN;
+        boolean isAuthor = review.getUserId().equals(user.getId());
+
+        if (!isAuthor && !isAdmin) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "후기 삭제 권한이 없습니다."
@@ -92,6 +106,23 @@ public class ReviewService {
         }
 
         reviewRepository.delete(review);
+    }
+
+    // 22. 관리자 전체 후기 목록 조회
+    public List<Review> getAllReviews(Long userId) {
+
+        User user = findUser(userId);
+
+        if (user.getRole() != Role.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "관리자만 접근할 수 있습니다."
+            );
+        }
+
+        return reviewRepository.findAll(
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
     }
 
     // 공통 후기 조회
@@ -102,6 +133,25 @@ public class ReviewService {
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
                                 "존재하지 않는 후기입니다."
+                        )
+                );
+    }
+
+    // 사용자 조회
+    private User findUser(Long userId) {
+
+        if (userId == null || userId <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "올바른 사용자 ID가 필요합니다."
+            );
+        }
+
+        return userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "존재하지 않는 사용자입니다."
                         )
                 );
     }
