@@ -16,33 +16,33 @@ const SORT_MODE_KEY = 'sortMode'
 const ITEM_MODE_KEY = 'itemMode'
 
 function loadViewMode() {
-  try{
+  try {
     const saved = localStorage.getItem(VIEW_MODE_KEY)
     return saved === 'list' ? 'list' : 'grid'
-  } catch{
+  } catch {
     return 'grid'
   }
 }
 
 function loadSortKey() {
-  try{
+  try {
     const saved = localStorage.getItem(SORT_MODE_KEY)
     return SORT_OPTIONS.some((option) => option.value === saved) ? saved : 'title'
-  } catch{
+  } catch {
     return 'title'
   }
 }
 
 function loadItemsPerPage() {
-  try{
+  try {
     const saved = Number(localStorage.getItem(ITEM_MODE_KEY))
     return PAGE_SIZE_OPTIONS.some((option) => option.value === saved) ? saved : 8
-  } catch{
+  } catch {
     return 8
   }
 }
 
-function BookListPage() {
+function BookListPage({ onNotice, onAuthExpired }) {
   const [books, setBooks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -75,6 +75,15 @@ function BookListPage() {
   const safePage = Math.min(currentPage, Math.max(1, Math.ceil(displayTotal / itemsPerPage)))
   const start = (safePage - 1) * itemsPerPage
   const displayBooks = filteredBooks.slice(start, start + itemsPerPage)
+
+  const handleLikeChange = (bookId, liked, likeCount) => {
+    setBooks(prev =>
+      prev.map(book =>
+        book.id === bookId ? { ...book, liked, likeCount } : book
+      )
+    )
+  }
+
   const handlePageChange = (page) => {
     setCurrentPage(page)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -83,7 +92,7 @@ function BookListPage() {
   const handleItemsPerPageChange = (size) => {
     setItemsPerPage(size)
     setCurrentPage(1)
-    try{
+    try {
       localStorage.setItem(ITEM_MODE_KEY, size)
     } catch { /* 화면 설정 저장 실패는 무시 */ }
   }
@@ -91,14 +100,14 @@ function BookListPage() {
   const handleSortChange = (key) => {
     setSortKey(key)
     setCurrentPage(1)
-    try{
+    try {
       localStorage.setItem(SORT_MODE_KEY, key)
     } catch { /* 화면 설정 저장 실패는 무시 */ }
   }
 
   const handleViewModeChange = (mode) => {
     setViewMode(mode)
-    try{
+    try {
       localStorage.setItem(VIEW_MODE_KEY, mode)
     } catch { /* 화면 설정 저장 실패는 무시 */ }
   }
@@ -123,11 +132,21 @@ function BookListPage() {
       ) : (
         <>
           {viewMode === 'grid' ? (
-            <BookGrid books={displayBooks} />
+            <BookGrid
+              books={displayBooks}
+              onLikeChange={handleLikeChange}
+              onNotice={onNotice}
+              onAuthExpired={onAuthExpired}
+            />
           ) : (
-            <BookList books={displayBooks} />
+            <BookList
+              books={displayBooks}
+              onLikeChange={handleLikeChange}
+              onNotice={onNotice}
+              onAuthExpired={onAuthExpired}
+            />
           )}
-            
+
           <Pagination
             currentPage={safePage}
             total={displayTotal}
