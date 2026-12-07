@@ -6,42 +6,46 @@ import com.aivle.library_backend.dto.user.LoginRequest;
 import com.aivle.library_backend.dto.user.SignupRequest;
 import com.aivle.library_backend.dto.user.UserResponse;
 import com.aivle.library_backend.dto.user.UserUpdateRequest;
-import com.aivle.library_backend.exception.DuplicateEmailException;
-import com.aivle.library_backend.exception.UserNotFoundException;
+import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.repository.FavoriteRepository;
+import com.aivle.library_backend.repository.RentalRepository;
 import com.aivle.library_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.boot.model.naming.IllegalIdentifierException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
+    private final RentalRepository rentalRepository;
+    private final FavoriteRepository favoriteRepository;
     private final PasswordEncoder passwordEncoder;
 
     // 내부용 -> 비밀번호까지 다 나옴
     private User findById(Long id){
         return userRepository.findById(id)
-                .orElseThrow(() -> new UserNotFoundException(id));
-    }
-
-    private User findByEmail(String email){
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException(email));
+                .filter(user -> !user.isDeleted())
+                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "해당 아이디를 가진 사용자를 찾을 수 없습니다. : "  + id));
     }
 
     // 외부용 -> 비밀번호 제거된 DTO 사용
+    @Transactional(readOnly = true)
     public UserResponse getById(Long id){
         return UserResponse.from(findById(id));
     }
 
+    @Transactional
     public UserResponse signup(SignupRequest request){
         String email = request.getEmail();
         String password = request.getPassword();
 
         if(userRepository.existsByEmail(email)){
-            throw new DuplicateEmailException(email);
+            throw new CustomException(HttpStatus.CONFLICT, "이미 사용중인 이메일 입니다. : " + email);
         }
 
         User user = User.builder()
@@ -54,6 +58,7 @@ public class UserService {
         return UserResponse.from(userRepository.save(user));
     }
 
+    @Transactional
     public UserResponse update(Long id, UserUpdateRequest request){
         User existing = findById(id);
         String newEmail = request.getEmail();
@@ -64,7 +69,7 @@ public class UserService {
 
         if(request.getEmail() != null && !newEmail.equals(existing.getEmail())){
             if(userRepository.existsByEmail(newEmail)){
-                throw new DuplicateEmailException(newEmail);
+                throw new CustomException(HttpStatus.CONFLICT, "이미 사용중인 이메일 입니다. : " + newEmail);
             }
             existing.changeEmail(request.getEmail());
         }
@@ -72,22 +77,30 @@ public class UserService {
         return UserResponse.from(userRepository.save(existing));
     }
 
+    @Transactional
     public void delete(Long id){
-        if(!userRepository.existsById(id)){
-            throw new UserNotFoundException(id);
+        User user = findById(id);
+
+        if(rentalRepository.countByUserIdAndReturnedAtIsNull(id) > 0){
+            throw new CustomException(HttpStatus.CONFLICT, "아직 대여중인 도서가 있습니다.");
         }
-        userRepository.deleteById(id);
+
+        favoriteRepository.deleteByUserId(id);
+
+        user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));
     }
 
+    @Transactional(readOnly = true)
     public UserResponse login(LoginRequest request){
         String email = request.getEmail();
         String password = request.getPassword();
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException(email));
+                .filter(u -> !u.isDeleted())
+                .orElseThrow(() -> new CustomException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."));
 
         if(!passwordEncoder.matches(password, user.getPassword())){
-            throw new IllegalArgumentException("비밀번호가 틀렸습니다.");
+            throw new CustomException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
         }
 
         return UserResponse.from(user);

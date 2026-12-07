@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -30,29 +31,7 @@ public class UserController {
     private final UserService userService;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
-    // 테스트용 CRUD : URL ID를 입력해서 변경 가능
-    @GetMapping("/users/{id}")
-    public UserResponse getUser(@PathVariable Long id){
-        return userService.getById(id);
-    }
-
-    @PostMapping("/auth/signup")
-    public UserResponse signupUser(@RequestBody @Valid SignupRequest request){
-        return userService.signup(request);
-    }
-
-    @PatchMapping("/users/{id}")
-    public UserResponse updateUser(@PathVariable Long id, @RequestBody @Valid UserUpdateRequest request){
-        return userService.update(id, request);
-    }
-
-    @DeleteMapping("/users/{id}")
-    public void deleteUser(@PathVariable Long id){
-        userService.delete(id);
-    }
-
     // 실제 CRUD : 로그인 어노테이션 @AuthenticationPrincipal을 사용해 정보 수정
-
     @GetMapping("/users/me")
     public UserResponse getMe(@AuthenticationPrincipal LoginUser loginUser){
         return userService.getById(loginUser.id());
@@ -77,6 +56,11 @@ public class UserController {
         }
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/auth/signup")
+    public ResponseEntity<UserResponse> signupUser(@RequestBody @Valid SignupRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.signup(request));
     }
 
     @PostMapping("/auth/login")
