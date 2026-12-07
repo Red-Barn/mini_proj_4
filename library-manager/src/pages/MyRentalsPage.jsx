@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Pagination from '../components/Pagination'
 import { getMyRentals, returnRental } from '../services/rentalApi'
 import '../css/MyRentalsPage.css'
 
 const MAX_ACTIVE_RENTALS = 3
+const ITEMS_PER_PAGE = 10
 
 const STATUS_LABEL = { RENTING: '대여 중', OVERDUE: '연체', RETURNED: '반납 완료' }
 
@@ -17,6 +19,7 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
   const [resource, setResource] = useState({ status: 'loading', rentals: [], message: '' })
   const [retry, setRetry] = useState(0)
   const [returningId, setReturningId] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
   const returnLock = useRef(false)
   // 로그인 만료 콜백은 렌더링마다 새로 만들어지므로 ref로 보관 (목록 재요청 방지)
   const authExpiredRef = useRef(onAuthExpired)
@@ -93,6 +96,20 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
   const { status, rentals, message } = resource
   const activeCount = rentals.filter(rental => rental.status !== 'RETURNED').length
 
+  // 대여 중·연체를 항상 앞에, 그 안에서는 서버 순서(최신순) 유지
+  const sortedRentals = [
+    ...rentals.filter(rental => rental.status !== 'RETURNED'),
+    ...rentals.filter(rental => rental.status === 'RETURNED'),
+  ]
+  const totalPages = Math.max(1, Math.ceil(sortedRentals.length / ITEMS_PER_PAGE))
+  const page = Math.min(currentPage, totalPages) // 반납 등으로 페이지 수가 줄어도 범위 유지
+  const pageRentals = sortedRentals.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
+
+  function handlePageChange(nextPage) {
+    setCurrentPage(nextPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   return (
     <section className="rental-page" aria-labelledby="rental-title">
       <div className="rental-head">
@@ -120,7 +137,7 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
 
       {status === 'success' && rentals.length > 0 && (
         <ul className="rental-list">
-          {rentals.map(rental => (
+          {pageRentals.map(rental => (
             <li key={rental.id} className={`rental-item is-${rental.status.toLowerCase()}`}>
               <div className="rental-cover" aria-hidden="true">
                 {rental.book?.coverImageUrl
@@ -157,6 +174,15 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
             </li>
           ))}
         </ul>
+      )}
+
+      {status === 'success' && (
+        <Pagination
+          currentPage={page}
+          total={sortedRentals.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          onPageChange={handlePageChange}
+        />
       )}
     </section>
   )
