@@ -27,6 +27,10 @@ public class Review {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    // 추가: 후기 작성자 이름 (DB에 저장하지 않음)
+    @Transient
+    private String userName;
+
     protected Review() {
     }
 
@@ -50,6 +54,16 @@ public class Review {
 
     public void update(String content) {
         this.content = content;
+    }
+
+    // 추가: 사용자 이름 설정
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
+
+    // 추가: 사용자 이름 반환
+    public String getUserName() {
+        return userName;
     }
 
     public Long getId() {
