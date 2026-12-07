@@ -45,19 +45,19 @@ public class LibraryBackendApplication {
 								.title("다람쥐 JPA")
 								.author("김영한")
 								.content("JPA 핵심 정리")
-								.coverImageUrl("https://example.com/1.jpg")
+								.coverImageUrl("")
 								.build(),
 						Book.builder()
 								.title("가나다 자바")
 								.author("남궁성")
 								.content("자바 기초 문법")
-								.coverImageUrl("https://example.com/2.jpg")
+								.coverImageUrl("")
 								.build(),
 						Book.builder()
 								.title("나비 스프링")
 								.author("홍길동")
 								.content("스프링 부트 실습")
-								.coverImageUrl("https://example.com/3.jpg")
+								.coverImageUrl("")
 								.build()
 				));
 			}
