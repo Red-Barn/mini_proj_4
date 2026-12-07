@@ -7,6 +7,9 @@ import {
   deleteReview,
 } from '../services/reviewApi'
 
+const INITIAL_VISIBLE_COUNT = 5
+const PREVIEW_LENGTH = 150
+
 export default function ReviewSection({ bookId, user }) {
   const [reviews, setReviews] = useState([])
   const [content, setContent] = useState('')
@@ -16,6 +19,8 @@ export default function ReviewSection({ bookId, user }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
+  const [expandedIds, setExpandedIds] = useState({})
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT)
 
   const isAdmin = user?.role === 'ADMIN'
   const isUser = user?.role === 'USER'
@@ -29,6 +34,8 @@ export default function ReviewSection({ bookId, user }) {
       setError('')
       setReviews([])
       setEditId(null)
+      setExpandedIds({})
+      setVisibleCount(INITIAL_VISIBLE_COUNT)
 
       try {
         const data = await getReviews(bookId)
@@ -57,6 +64,10 @@ export default function ReviewSection({ bookId, user }) {
   // 후기 목록 새로고침
   function reloadReviews() {
     setRefresh(value => value + 1)
+  }
+
+  function toggleExpand(reviewId) {
+    setExpandedIds(prev => ({ ...prev, [reviewId]: !prev[reviewId] }))
   }
 
   // 후기 작성
@@ -124,6 +135,9 @@ export default function ReviewSection({ bookId, user }) {
     }
   }
 
+  const visibleReviews = reviews.slice(0, visibleCount)
+  const hasMoreReviews = visibleCount < reviews.length
+  
   return (
     <section
       aria-labelledby="review-title"
@@ -177,11 +191,20 @@ export default function ReviewSection({ bookId, user }) {
         <p>아직 등록된 후기가 없습니다.</p>
       ) : (
         <div style={{ marginTop: '24px' }}>
-          {reviews.map(review => {
+          {visibleReviews.map(review => {
             const canEdit =
               isAdmin ||
               (user?.id != null &&
                 String(user.id) === String(review.userId))
+
+            const isLong =
+              review.content.length > PREVIEW_LENGTH ||
+              review.content.split('\n').length > 4
+            const isExpanded = !!expandedIds[review.id]
+            const displayText =
+              isLong && !isExpanded
+                ? `${review.content.slice(0, PREVIEW_LENGTH)}...`
+                : review.content
 
             return (
               <article
@@ -247,9 +270,27 @@ export default function ReviewSection({ bookId, user }) {
                     </div>
                   </div>
                 ) : (
-                  <p style={{ whiteSpace: 'pre-wrap' }}>
-                    {review.content}
-                  </p>
+                  <div>
+                    <p style={{ whiteSpace: 'pre-wrap' }}>
+                      {displayText}
+                    </p>
+                    {isLong && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(review.id)}
+                        style={{
+                          padding: 0,
+                          border: 0,
+                          background: 'transparent',
+                          color: '#246652',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isExpanded ? '접기' : '더보기'}
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {/* 작성자 또는 ADMIN */}
@@ -277,6 +318,25 @@ export default function ReviewSection({ bookId, user }) {
               </article>
             )
           })}
+          {reviews.length > INITIAL_VISIBLE_COUNT && (
+            <div style={{ marginTop: '16px', textAlign: 'center' }}>
+              <button
+                type="button"
+                className="bd-button bd-secondary"
+                onClick={() =>
+                  setVisibleCount(prev =>
+                    hasMoreReviews
+                      ? prev + INITIAL_VISIBLE_COUNT
+                      : INITIAL_VISIBLE_COUNT
+                  )
+                }
+              >
+                {hasMoreReviews
+                  ? `후기 더보기 (${visibleReviews.length} / ${reviews.length})`
+                  : '후기 접기'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>
