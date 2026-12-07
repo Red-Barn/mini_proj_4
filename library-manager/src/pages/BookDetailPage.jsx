@@ -4,6 +4,7 @@ import FavoriteButton from '../components/FavoriteButton'
 import LikeButton from '../components/LikeButton'
 import { useFavorites } from '../services/useFavorites'
 import '../css/BookDetailPage.css'
+import ReviewSection from '../components/ReviewSection'
 
 const API_BASE = '/api'
 
@@ -256,6 +257,10 @@ export default function BookDetailPage({ setNotice }) {
             </div>}
           </div>
         </div>
+      )}
+
+      {status === 'success' && book && (
+        <ReviewSection bookId={book.id} user={user} />
       )}
 
       <dialog
