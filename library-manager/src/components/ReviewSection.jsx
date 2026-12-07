@@ -139,43 +139,41 @@ export default function ReviewSection({ bookId, user }) {
   const hasMoreReviews = visibleCount < reviews.length
   
   return (
-    <section
-      aria-labelledby="review-title"
-      style={{ marginTop: '32px' }}
-    >
-      <h2 id="review-title">도서 후기</h2>
+    <section className="rv-section" aria-labelledby="review-title">
+      <h2 id="review-title" className="rv-title">
+        도서 후기
+        {!loading && reviews.length > 0 && <span className="rv-title-count">{reviews.length}</span>}
+      </h2>
 
       {/* USER 후기 작성 */}
       {isUser && (
-        <form onSubmit={handleCreate}>
+        <form className="rv-form" onSubmit={handleCreate}>
           <textarea
+            aria-label="도서 후기"
+            className="rv-textarea"
             value={content}
             onChange={event => setContent(event.target.value)}
-            placeholder="도서 후기를 작성해주세요."
+            placeholder="인상 깊었던 장면이나 다른 독자에게 추천하고 싶은 점을 남겨주세요."
             maxLength={2000}
             rows={4}
             disabled={saving}
-            style={{
-              width: '100%',
-              padding: '12px',
-              boxSizing: 'border-box',
-              resize: 'vertical',
-            }}
           />
 
-          <button
-            type="submit"
-            className="bd-button bd-primary"
-            disabled={saving || !content.trim()}
-            style={{ marginTop: '8px' }}
-          >
-            {saving ? '등록 중…' : '후기 등록'}
-          </button>
+          <div className="rv-form-footer">
+            <span className="rv-count">{content.length} / 2000</span>
+            <button
+              type="submit"
+              className="bd-button bd-primary"
+              disabled={saving || !content.trim()}
+            >
+              {saving ? '등록 중…' : '후기 등록'}
+            </button>
+          </div>
         </form>
       )}
 
       {!user && (
-        <p>후기를 작성하려면 로그인해주세요.</p>
+        <p className="rv-empty">후기를 작성하려면 로그인해주세요.</p>
       )}
 
       {error && (
@@ -186,9 +184,12 @@ export default function ReviewSection({ bookId, user }) {
 
       {/* 후기 목록 */}
       {loading ? (
-        <p>후기를 불러오는 중입니다.</p>
+        <p className="rv-empty" role="status">후기를 불러오는 중입니다.</p>
       ) : reviews.length === 0 ? (
-        <p>아직 등록된 후기가 없습니다.</p>
+        <div className="rv-empty">
+          <strong>아직 등록된 후기가 없습니다</strong>
+          {isUser && <span>첫 번째 후기를 남겨주세요.</span>}
+        </div>
       ) : (
         <div style={{ marginTop: '24px' }}>
           {visibleReviews.map(review => {

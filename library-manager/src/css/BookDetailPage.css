@@ -32,10 +32,35 @@
 .bd-notice button { flex:none; border:0; background:transparent; color:inherit; min-width:36px; min-height:36px; font-size:24px; cursor:pointer; }
 .bd-notice button:focus-visible { outline:3px solid #b68330; outline-offset:2px; }
 
+/* 날짜 줄: 등록일·수정일 왼쪽, 대여 영역 오른쪽 끝 */
+.bd-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; border-bottom:1px solid var(--bd-line); padding:20px 0; }
+.bd-meta .bd-dates { border-bottom:0; padding:0; }
+
 /* 대여 상태 및 대여하기 버튼 */
-.bd-rental { display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; padding:20px 0; border-bottom:1px solid var(--bd-line); }
+.bd-rental { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin-left:auto; margin-right:24px; } /* 오른쪽 끝에서 살짝 띄움 */
+.bd-rental .bd-button { min-height:36px; padding:8px 16px; }
 .bd-rental-status { display:inline-flex; align-items:center; min-height:32px; padding:4px 12px; border-radius:999px; font-size:13px; font-weight:700; }
 .bd-rental-status.is-available { background:#eef6ef; color:var(--bd-primary); }
 .bd-rental-status.is-rented { background:#fff1ed; color:#a23f33; }
 .bd-rental-login { color:var(--bd-muted); font-size:13px; }
 .bd-rental-login:hover { color:var(--bd-primary); }
+@media(max-width:680px) { .bd-meta { flex-direction:column; align-items:stretch; } .bd-rental { margin-left:0; margin-right:0; justify-content:space-between; } }
+
+/* 후기 작성 상자 */
+.rv-form { margin-top:16px; padding:16px 20px 14px; background:#fff; border:1px solid var(--bd-line); border-radius:12px; box-shadow:0 2px 8px #243c380a; transition:border-color .15s ease, box-shadow .15s ease; }
+.rv-form:focus-within { border-color:var(--bd-primary); box-shadow:0 0 0 3px #24665222; }
+.rv-textarea { display:block; width:100%; min-height:110px; padding:12px 14px; border:1px solid var(--bd-line); border-radius:8px; background:#f8faf8; color:var(--bd-ink); font:inherit; font-size:14px; line-height:1.7; resize:vertical; outline:none; }
+.rv-textarea:focus { background:#fff; border-color:var(--bd-primary); }
+.rv-textarea::placeholder { color:#9aa8a2; }
+.rv-textarea:disabled { opacity:.6; }
+.rv-form-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; }
+.rv-count { color:var(--bd-muted); font-size:12px; }
+.rv-form-footer .bd-button { min-height:38px; padding:8px 18px; }
+
+/* 후기 영역 제목 및 빈 상태 */
+.rv-section { margin-top:40px; padding-top:32px; border-top:1px solid var(--bd-line); }
+.book-detail-page .rv-title { display:flex; align-items:center; justify-content:center; gap:8px; margin:0; font-size:18px; font-weight:750; letter-spacing:-.3px; color:var(--bd-ink); }
+.rv-title-count { display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:22px; padding:0 8px; border-radius:999px; background:#eef6ef; color:var(--bd-primary); font-size:12px; font-weight:700; }
+.rv-empty { display:flex; flex-direction:column; align-items:center; gap:6px; margin:16px 0 0; padding:32px 20px; border:1px dashed var(--bd-line); border-radius:12px; background:#fafcfa; color:var(--bd-muted); font-size:14px; text-align:center; }
+.rv-empty strong { color:var(--bd-ink); font-size:15px; font-weight:700; }
+.rv-empty span { font-size:13px; }

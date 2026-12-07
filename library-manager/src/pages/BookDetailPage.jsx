@@ -243,6 +243,8 @@ export default function BookDetailPage({ setNotice }) {
             <h1 id="detail-title">{book.title || '제목 없음'}</h1>
             <p className="bd-author">{book.author || '저자 정보 없음'}</p>
 
+            {/* 등록일·수정일 (왼쪽) + 대여 상태·대여하기 버튼 (오른쪽 끝) */}
+            <div className="bd-meta">
             <dl className="bd-dates">
               <div>
                 <dt>등록일</dt>
@@ -274,6 +276,7 @@ export default function BookDetailPage({ setNotice }) {
                 {!user && <Link className="bd-rental-login" to="/login">로그인 후 대여할 수 있어요</Link>}
               </div>
             )}
+            </div>
 
             <section className="bd-story" aria-labelledby="story-title">
               <h2 id="story-title">책 소개</h2>
