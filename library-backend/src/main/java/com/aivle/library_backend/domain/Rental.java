@@ -32,13 +32,23 @@ public class Rental {
     private Instant returnedAt;
     @Column(name = "active_book_id") // 대여 중일 때만 book_id, 반납하면 null
     private Long activeBookId;
+    // 대여 당시 도서 정보 (도서가 삭제돼도 대여 기록에 보여주기 위해 저장)
+    @Column(name = "book_title", nullable = false)
+    private String bookTitle;
+    @Column(name = "book_author")
+    private String bookAuthor;
+    @Column(name = "book_cover_image_url")
+    private String bookCoverImageUrl;
 
-    public Rental(long userId, long bookId, Instant rentedAt) {
+    public Rental(long userId, Book book, Instant rentedAt) {
         this.userId = userId;
-        this.bookId = bookId;
+        this.bookId = book.getId();
         this.rentedAt = rentedAt;
         this.dueAt = rentedAt.plus(RENTAL_DAYS, ChronoUnit.DAYS);
-        this.activeBookId = bookId;
+        this.activeBookId = book.getId();
+        this.bookTitle = book.getTitle();
+        this.bookAuthor = book.getAuthor();
+        this.bookCoverImageUrl = book.getCoverImageUrl();
     }
 
     //setter 배제용, 반납 처리(반납 시간 기록 + 대여 중 표시 해제)

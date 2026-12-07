@@ -5,13 +5,13 @@ import com.aivle.library_backend.domain.Rental;
 import com.aivle.library_backend.domain.Role;
 import com.aivle.library_backend.domain.User;
 import com.aivle.library_backend.dto.rental.RentalResponse;
+import com.aivle.library_backend.exception.CustomException;
 import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.RentalRepository;
 import com.aivle.library_backend.security.LoginUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -35,24 +35,32 @@ class RentalServiceTest {
     }
 
     private int statusOf(Runnable call) {
-        return assertThrows(ResponseStatusException.class, call::run).getStatusCode().value();
+        return assertThrows(CustomException.class, call::run).getStatus().value();
+    }
+
+    private static Book book(long id, String title) {
+        return Book.builder().id(id).title(title).author("저자").build();
+    }
+
+    private static Rental rental(long userId, long bookId, Instant rentedAt) {
+        return new Rental(userId, book(bookId, "도서" + bookId), rentedAt);
     }
 
     @Test void missingBookCannotBeRented() {
-        when(books.existsById(10L)).thenReturn(false);
+        when(books.findById(10L)).thenReturn(Optional.empty());
         assertEquals(404, statusOf(() -> service.rent(USER1, 10)));
         verify(repository, never()).saveAndFlush(any());
     }
 
     @Test void rentedBookCannotBeRentedAgain() {
-        when(books.existsById(10L)).thenReturn(true);
+        when(books.findById(10L)).thenReturn(Optional.of(book(10L, "도서1")));
         when(repository.existsByBookIdAndReturnedAtIsNull(10L)).thenReturn(true);
         assertEquals(409, statusOf(() -> service.rent(USER1, 10)));
         verify(repository, never()).saveAndFlush(any());
     }
 
     @Test void cannotRentOverLimit() {
-        when(books.existsById(10L)).thenReturn(true);
+        when(books.findById(10L)).thenReturn(Optional.of(book(10L, "도서1")));
         when(repository.countByUserIdAndReturnedAtIsNull(1L))
                 .thenReturn((long) RentalService.MAX_ACTIVE_RENTALS);
         assertEquals(409, statusOf(() -> service.rent(USER1, 10)));
@@ -60,24 +68,25 @@ class RentalServiceTest {
     }
 
     @Test void rentSetsDueDateAfterRentalDays() {
-        when(books.existsById(10L)).thenReturn(true);
+        when(books.findById(10L)).thenReturn(Optional.of(book(10L, "도서1")));
         when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
         RentalResponse result = service.rent(USER1, 10);
         assertEquals(10L, result.bookId());
+        assertEquals("도서1", result.book().title());
         assertNull(result.returnedAt());
         assertEquals(RentalResponse.Status.RENTING, result.status());
         assertEquals(Duration.ofDays(Rental.RENTAL_DAYS), Duration.between(result.rentedAt(), result.dueAt()));
     }
 
     @Test void cannotReturnOthersRental() {
-        Rental rental = new Rental(2, 10, Instant.now());
+        Rental rental = rental(2, 10, Instant.now());
         when(repository.findById(5L)).thenReturn(Optional.of(rental));
         assertEquals(403, statusOf(() -> service.returnBook(USER1, 5)));
         assertFalse(rental.isReturned());
     }
 
     @Test void cannotReturnTwice() {
-        Rental rental = new Rental(1, 10, Instant.now());
+        Rental rental = rental(1, 10, Instant.now());
         rental.returnBook(Instant.now());
         when(repository.findById(5L)).thenReturn(Optional.of(rental));
         assertEquals(409, statusOf(() -> service.returnBook(USER1, 5)));
@@ -89,17 +98,32 @@ class RentalServiceTest {
     }
 
     @Test void returnSetsReturnedAt() {
-        Rental rental = new Rental(1, 10, Instant.now());
+        Rental rental = rental(1, 10, Instant.now());
         when(repository.findById(5L)).thenReturn(Optional.of(rental));
         RentalResponse result = service.returnBook(USER1, 5);
         assertNotNull(result.returnedAt());
         assertEquals(RentalResponse.Status.RETURNED, result.status());
     }
 
+    @Test void returnShowsCurrentBookInfo() {
+        Rental rental = rental(1, 10, Instant.now());
+        when(repository.findById(5L)).thenReturn(Optional.of(rental));
+        when(books.findById(10L)).thenReturn(Optional.of(book(10L, "수정된 제목")));
+        assertEquals("수정된 제목", service.returnBook(USER1, 5).book().title());
+    }
+
+    @Test void returnOfDeletedBookShowsSavedInfo() {
+        // 도서가 삭제되어 조회되지 않음 → 대여 당시 저장한 정보로 표시
+        Rental rental = rental(1, 10, Instant.now());
+        when(repository.findById(5L)).thenReturn(Optional.of(rental));
+        when(books.findById(10L)).thenReturn(Optional.empty());
+        assertEquals("도서10", service.returnBook(USER1, 5).book().title());
+    }
+
     @Test void listsCurrentUsersRentalsWithStatus() {
         Instant longAgo = Instant.now().minus(Duration.ofDays(Rental.RENTAL_DAYS + 1));
         when(repository.findAllByUserIdOrderByRentedAtDescIdDesc(1L))
-                .thenReturn(List.of(new Rental(1, 10, Instant.now()), new Rental(1, 20, longAgo)));
+                .thenReturn(List.of(rental(1, 10, Instant.now()), rental(1, 20, longAgo)));
         when(books.findAllById(Set.of(10L, 20L))).thenReturn(List.of(
                 Book.builder().id(10L).title("도서1").author("저자").build(),
                 Book.builder().id(20L).title("도서2").author("저자").build()));
@@ -111,6 +135,16 @@ class RentalServiceTest {
         verify(books).findAllById(Set.of(10L, 20L));
     }
 
+    @Test void deletedBookStillShownInList() {
+        // 10번 도서는 삭제되어 조회되지 않음 → 대여 당시 저장한 정보로 표시
+        when(repository.findAllByUserIdOrderByRentedAtDescIdDesc(1L))
+                .thenReturn(List.of(rental(1, 10, Instant.now())));
+        when(books.findAllById(Set.of(10L))).thenReturn(List.of());
+        var result = service.list(USER1);
+        assertEquals(1, result.size());
+        assertEquals(10L, result.get(0).book().id());
+        assertEquals("도서10", result.get(0).book().title());
+    }
 
 
     @Test void adminCannotRent() {
@@ -130,7 +164,7 @@ class RentalServiceTest {
     }
 
     @Test void rentLocksUserBeforeCheckingLimit() {
-        when(books.existsById(10L)).thenReturn(true);
+        when(books.findById(10L)).thenReturn(Optional.of(book(10L, "도서1")));
         when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
         service.rent(USER1, 10);
         var order = inOrder(repository);
@@ -147,13 +181,13 @@ class RentalServiceTest {
 
     @Test void concurrentRentOfSameBookIsConflict() {
         // 확인은 통과했지만 저장 순간 다른 사용자가 먼저 대여 → UNIQUE 위반
-        when(books.existsById(10L)).thenReturn(true);
+        when(books.findById(10L)).thenReturn(Optional.of(book(10L, "도서1")));
         when(repository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uk_rentals_active_book"));
         assertEquals(409, statusOf(() -> service.rent(USER1, 10)));
     }
 
     @Test void returnClearsActiveBook() {
-        Rental rental = new Rental(1, 10, Instant.now());
+        Rental rental = rental(1, 10, Instant.now());
         assertEquals(10L, rental.getActiveBookId());
         rental.returnBook(Instant.now());
         assertNull(rental.getActiveBookId());

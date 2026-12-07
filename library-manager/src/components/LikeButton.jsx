@@ -9,6 +9,7 @@ export default function LikeButton({
   user,
   onNotice,
   onAuthExpired,
+  onChange,
 }) {
   const [liked, setLiked] = useState(Boolean(initialLiked))
   const [likeCount, setLikeCount] = useState(initialLikeCount ?? 0)
@@ -20,7 +21,10 @@ export default function LikeButton({
     setLikeCount(initialLikeCount ?? 0)
   }, [bookId, initialLiked, initialLikeCount])
 
-  async function handleClick() {
+  async function handleClick(event) {
+    event.preventDefault()
+    event.stopPropagation()
+
     if (!user) {
       onNotice?.('로그인 후 좋아요를 이용할 수 있습니다.')
       return
@@ -33,16 +37,16 @@ export default function LikeButton({
     try {
       if (liked) {
         const result = await removeLike(bookId)
+        const nextCount = result.alreadyRemoved ? likeCount : Math.max(0, likeCount - 1)
         setLiked(false)
-        if (!result.alreadyRemoved) {
-          setLikeCount(prev => Math.max(0, prev - 1))
-        }
+        setLikeCount(nextCount)
+        onChange?.(bookId, false, nextCount)
       } else {
         const result = await addLike(bookId)
+        const nextCount = result.alreadyLiked ? likeCount : likeCount + 1
         setLiked(true)
-        if (!result.alreadyLiked) {
-          setLikeCount(prev => prev + 1)
-        }
+        setLikeCount(nextCount)
+        onChange?.(bookId, true, nextCount)
       }
     } catch (err) {
       if (err.message === 'UNAUTHORIZED') {

@@ -51,14 +51,26 @@ public class ReviewService {
                 content
         );
 
-        return reviewRepository.saveAndFlush(review);
+        Review savedReview = reviewRepository.saveAndFlush(review);
+
+        // 추가: 등록 후 작성자 이름 포함
+        savedReview.setUserName(user.getName());
+
+        return savedReview;
     }
 
     // 18. 도서별 후기 목록 조회
     public List<Review> getReviewsByBook(Long bookId) {
 
-        return reviewRepository
+        List<Review> reviews = reviewRepository
                 .findByBookIdOrderByCreatedAtDesc(bookId);
+
+        // 추가: 각 후기의 작성자 이름 설정
+        for (Review review : reviews) {
+            setReviewUserName(review);
+        }
+
+        return reviews;
     }
 
     // 20. 후기 수정 (작성자 또는 ADMIN)
@@ -84,6 +96,9 @@ public class ReviewService {
         review.update(content);
 
         reviewRepository.flush();
+
+        // 추가: 수정 후 작성자 이름 포함
+        setReviewUserName(review);
 
         return review;
     }
@@ -120,9 +135,26 @@ public class ReviewService {
             );
         }
 
-        return reviewRepository.findAll(
+        List<Review> reviews = reviewRepository.findAll(
                 Sort.by(Sort.Direction.DESC, "createdAt")
         );
+
+        // 추가: 관리자 목록에도 작성자 이름 포함
+        for (Review review : reviews) {
+            setReviewUserName(review);
+        }
+
+        return reviews;
+    }
+
+    // 추가: 작성자 이름 조회
+    private void setReviewUserName(Review review) {
+
+        String userName = userRepository.findById(review.getUserId())
+                .map(User::getName)
+                .orElse(null);
+
+        review.setUserName(userName);
     }
 
     // 공통 후기 조회
