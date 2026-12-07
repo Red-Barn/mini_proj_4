@@ -2,6 +2,7 @@ package com.aivle.library_backend.service;
 
 import com.aivle.library_backend.domain.Book;
 import com.aivle.library_backend.dto.book.BookCreateRequest;
+import com.aivle.library_backend.dto.book.BookPageResponse;
 import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
 import com.aivle.library_backend.exception.CustomException;
@@ -9,6 +10,9 @@ import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.LikeRepository;
 import com.aivle.library_backend.repository.RentalRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,27 +43,31 @@ public class BookService {
         return BookResponse.from(savedBook, 0L);
     }
 
-    public List<BookResponse> getBooks(String keyword, String sort) {
-        return getBooks(keyword, sort, null);
-    }
+    // 5. 도서 목록 조회·검색·정렬·즐겨찾기 (페이지 단위)
+    public BookPageResponse getBooks(String keyword, String sort, Long userId,
+                                     boolean favoriteOnly, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
 
-    public List<BookResponse> getBooks(String keyword, String sort, Long userId) {
-        String sortType = (sort == null) ? "latest" : sort.toLowerCase();
+        Page<Book> books;
+        if(favoriteOnly){
+            books = bookRepository.findFavorites(userId, keyword, pageable);
+        } else {
+            String sortType = (sort == null) ? "latest" : sort.toLowerCase();
+            books = switch (sortType) {
+                case "updated" -> bookRepository.findAllOrderByUpdated(keyword, pageable);
+                case "title" -> bookRepository.findAllOrderByTitle(keyword, pageable);
+                case "likes" -> bookRepository.findAllOrderByLikes(keyword, pageable);
+                default -> bookRepository.findAllOrderByLatest(keyword, pageable);
+            };
+        }
 
-        List<Book> books = switch (sortType) {
-            case "updated" -> bookRepository.findAllOrderByUpdated(keyword);
-            case "title" -> bookRepository.findAllOrderByTitle(keyword);
-            case "likes" -> bookRepository.findAllOrderByLikes(keyword);
-            default -> bookRepository.findAllOrderByLatest(keyword);
-        };
+        Page<BookResponse> result = books.map(book -> {
+            long likeCount = likeRepository.countByBookId(book.getId());
+            boolean liked = userId != null && likeRepository.existsByUserIdAndBookId(userId, book.getId());
+            return BookResponse.from(book, likeCount, liked);
+        });
 
-        return books.stream()
-                .map(book -> {
-                    long likeCount = likeRepository.countByBookId(book.getId());
-                    boolean liked = userId != null && likeRepository.existsByUserIdAndBookId(userId, book.getId());
-                    return BookResponse.from(book, likeCount, liked);
-                })
-                .toList();
+        return BookPageResponse.from(result);
     }
     // 10. 도서 중복 검사
     public boolean isDuplicate(String title, String content) {

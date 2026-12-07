@@ -44,6 +44,7 @@ function loadItemsPerPage() {
 
 function BookListPage({ onNotice, onAuthExpired }) {
   const [books, setBooks] = useState([])
+  const [totalElements, setTotalElements] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -51,30 +52,62 @@ function BookListPage({ onNotice, onAuthExpired }) {
   const [itemsPerPage, setItemsPerPage] = useState(loadItemsPerPage)
   const [sortKey, setSortKey] = useState(loadSortKey)
   const [viewMode, setViewMode] = useState(loadViewMode)
-  const { isFavorite, loading: favoritesLoading } = useFavorites()
+  const { user, favorites } = useFavorites()
   const [searchParams] = useSearchParams()
   const keyword = (searchParams.get('q') ?? '').trim()
 
+  const favoriteMode = sortKey === 'favorite'
+
+  const [prevKeyword, setPrevKeyword] = useState(keyword)
+  if(keyword !== prevKeyword){
+    setPrevKeyword(keyword)
+    setCurrentPage(1)
+  }
+
+  // 즐겨찾기 보기에서 별을 해제하면 목록을 다시 불러오기 위한 값
+  const favoriteKey = favoriteMode ? favorites.join(',') : ''
+  const needLogin = favoriteMode && !user
+
   useEffect(() => {
+    // 비로그인 상태의 즐겨찾기 보기는 요청하지 않음 (서버가 401을 주므로)
+    if (needLogin) return
+
     const controller = new AbortController()
-    const params = new URLSearchParams({ sort: sortKey === 'favorite' ? 'latest' : sortKey })
+    const params = new URLSearchParams({
+      page: currentPage - 1,          // 화면 1페이지 = 서버 0페이지
+      size: itemsPerPage,
+    })
+    if (favoriteMode) params.set('favoriteOnly', 'true')
+    else params.set('sort', sortKey)
     if (keyword) params.set('keyword', keyword)
+
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
     setError('')
     fetch(BASE_URL + '?' + params, { signal: controller.signal, credentials: 'include' })
-      .then(response => { if (!response.ok) throw new Error('도서를 불러오지 못했어요 서버 연결을 확인해주세요'); return response.json() })
-      .then(data => { if (!controller.signal.aborted) setBooks(data) })
-      .catch(err => { if (!controller.signal.aborted) setError(err.message) })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+        .then(response => {
+          if (response.status === 401) { onAuthExpired?.(); throw new Error('로그인이 만료됐어요 다시 로그인해주세요') }
+          if (!response.ok) throw new Error('도서를 불러오지 못했어요 서버 연결을 확인해주세요')
+          return response.json()
+        })
+        .then(data => {
+          if (controller.signal.aborted) return
+          // 마지막 페이지의 책이 지워져서 빈 페이지가 되면 마지막 페이지로 이동
+          if (data.content.length === 0 && data.totalPages > 0 && currentPage > data.totalPages) {
+            setCurrentPage(data.totalPages)
+            return
+          }
+          setBooks(data.content)
+          setTotalElements(data.totalElements)
+        })
+        .catch(err => { if (!controller.signal.aborted) setError(err.message) })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [keyword, sortKey, retry])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keyword, sortKey, currentPage, itemsPerPage, retry, user, favoriteKey])
 
-  const filteredBooks = sortKey === 'favorite' ? books.filter(book => isFavorite(book.id)) : books
-  const displayTotal = filteredBooks.length
-  const safePage = Math.min(currentPage, Math.max(1, Math.ceil(displayTotal / itemsPerPage)))
-  const start = (safePage - 1) * itemsPerPage
-  const displayBooks = filteredBooks.slice(start, start + itemsPerPage)
+  const displayBooks = needLogin ? [] : books
+  const displayTotal = needLogin ? 0 : totalElements
 
   const handleLikeChange = (bookId, liked, likeCount) => {
     setBooks(prev =>
@@ -112,7 +145,7 @@ function BookListPage({ onNotice, onAuthExpired }) {
     } catch { /* 화면 설정 저장 실패는 무시 */ }
   }
 
-  if (loading || (sortKey === 'favorite' && favoritesLoading)) return <p>불러오는 중...</p>
+  if (loading && !needLogin) return <p>불러오는 중...</p>
   if (error) return <div role="alert"><p>{error}</p><button onClick={() => setRetry(value => value + 1)}>다시 시도</button></div>
 
   return (
@@ -128,7 +161,7 @@ function BookListPage({ onNotice, onAuthExpired }) {
       />
 
       {displayTotal === 0 ? (
-        <p>{sortKey === 'favorite' ? '등록한 즐겨찾기가 없어요 로그인 후 별 버튼을 눌러보세요' : '조회된 도서가 없어요'}</p>
+        <p>{favoriteMode ? '등록한 즐겨찾기가 없어요 로그인 후 별 버튼을 눌러보세요' : '조회된 도서가 없어요'}</p>
       ) : (
         <>
           {viewMode === 'grid' ? (
@@ -148,7 +181,7 @@ function BookListPage({ onNotice, onAuthExpired }) {
           )}
 
           <Pagination
-            currentPage={safePage}
+            currentPage={currentPage}
             total={displayTotal}
             itemsPerPage={itemsPerPage}
             onPageChange={handlePageChange}

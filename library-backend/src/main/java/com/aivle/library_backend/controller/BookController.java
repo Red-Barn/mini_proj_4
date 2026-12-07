@@ -3,6 +3,7 @@ package com.aivle.library_backend.controller;
 import com.aivle.library_backend.dto.book.BookCreateRequest;
 import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
+import com.aivle.library_backend.exception.CustomException;
 import com.aivle.library_backend.security.LoginUser;
 import com.aivle.library_backend.service.BookService;
 import jakarta.validation.Valid;
@@ -35,14 +36,25 @@ public class BookController {
             @RequestParam(required = false) String content,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false, defaultValue = "latest") String sort,
+            @RequestParam(defaultValue = "false") boolean favoriteOnly,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "8") int size,
             @AuthenticationPrincipal LoginUser loginUser
     ) {
         if (title != null && content != null) {
             boolean duplicate = bookService.isDuplicate(title, content);
             return ResponseEntity.ok(Map.of("duplicate", duplicate));
         }
+
+        if(favoriteOnly && loginUser == null){
+            throw new CustomException(HttpStatus.UNAUTHORIZED, "로그인 후 즐겨찾기를 볼 수 있습니다.");
+        }
+
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+
         Long userId = (loginUser != null) ? loginUser.id() : null;
-        return ResponseEntity.ok(bookService.getBooks(keyword, sort, userId));
+        return ResponseEntity.ok(bookService.getBooks(keyword, sort, userId, favoriteOnly, safePage, safeSize));
     }
 
     // 6. 도서 상세 조회 (GET /books/{id})
