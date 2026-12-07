@@ -4,8 +4,10 @@ import com.aivle.library_backend.domain.Book;
 import com.aivle.library_backend.dto.book.BookCreateRequest;
 import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
+import com.aivle.library_backend.exception.CustomException;
 import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.LikeRepository;
+import com.aivle.library_backend.repository.RentalRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ public class BookService {
 
     private final BookRepository bookRepository;
     private final LikeRepository likeRepository;
+    private final RentalRepository rentalRepository;
 
     // 7. 도서 등록
     @Transactional
@@ -81,6 +84,10 @@ public class BookService {
     @Transactional
     public void deleteBook(Long id) {
         Book book = findBookOrThrow(id);
+        // 반납 안 된 대여가 있으면 삭제 불가
+        if (rentalRepository.existsByBookIdAndReturnedAtIsNull(id)) {
+            throw new CustomException(HttpStatus.CONFLICT, "대여 중인 도서는 삭제할 수 없습니다.");
+        }
         likeRepository.deleteByBookId(id);
         bookRepository.delete(book);
     }
