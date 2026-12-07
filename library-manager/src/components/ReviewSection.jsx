@@ -198,7 +198,10 @@ export default function ReviewSection({ bookId, user }) {
                     gap: '12px',
                   }}
                 >
-                  <strong>사용자 {review.userId}</strong>
+                  <strong>
+                    {review.userName || `사용자 ${review.userId}`}
+                  </strong>
+
                   <small>
                     {review.createdAt
                       ? new Date(review.createdAt).toLocaleString('ko-KR')
