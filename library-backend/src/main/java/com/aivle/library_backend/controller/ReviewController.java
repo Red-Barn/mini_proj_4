@@ -55,7 +55,7 @@ public class ReviewController {
                 .body(review);
     }
 
-    // 20. 후기 수정 (작성자)
+    // 20. 후기 수정 (작성자 또는 ADMIN)
     @PatchMapping("/reviews/{id}")
     public Review updateReview(
             @PathVariable Long id,
@@ -63,11 +63,13 @@ public class ReviewController {
             HttpServletRequest httpRequest) {
 
         Long userId = getCurrentUserId(httpRequest);
+        boolean isAdmin = httpRequest.isUserInRole("ADMIN");
         String content = getContent(request);
 
         return reviewService.updateReview(
                 id,
                 userId,
+                isAdmin,
                 content
         );
     }
@@ -94,6 +96,13 @@ public class ReviewController {
     @GetMapping("/admin/reviews")
     public List<Review> getAllReviews(
             HttpServletRequest httpRequest) {
+
+        if (httpRequest.getUserPrincipal() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "로그인이 필요합니다."
+            );
+        }
 
         if (!httpRequest.isUserInRole("ADMIN")) {
             throw new ResponseStatusException(

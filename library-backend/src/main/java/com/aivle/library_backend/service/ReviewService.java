@@ -45,7 +45,7 @@ public class ReviewService {
                 .findByBookIdOrderByCreatedAtDesc(bookId);
     }
 
-    // 관리자 전체 후기 목록 조회 (추가)
+    // 관리자 전체 후기 목록 조회
     public List<Review> getAllReviews() {
 
         return reviewRepository.findAll(
@@ -53,17 +53,18 @@ public class ReviewService {
         );
     }
 
-    // 후기 수정 (작성자만 가능)
+    // 후기 수정 (작성자 또는 ADMIN)
     @Transactional
     public Review updateReview(
-            Long reviewId, Long userId, String content) {
+            Long reviewId, Long userId,
+            boolean isAdmin, String content) {
 
         Review review = findReview(reviewId);
 
-        if (!review.getUserId().equals(userId)) {
+        if (!review.getUserId().equals(userId) && !isAdmin) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "후기 작성자만 수정할 수 있습니다."
+                    "후기 수정 권한이 없습니다."
             );
         }
 
@@ -76,7 +77,7 @@ public class ReviewService {
         return review;
     }
 
-    // 후기 삭제 (작성자 또는 관리자)
+    // 후기 삭제 (작성자 또는 ADMIN)
     @Transactional
     public void deleteReview(
             Long reviewId, Long userId, boolean isAdmin) {
