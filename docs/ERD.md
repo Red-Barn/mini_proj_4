@@ -17,6 +17,7 @@
 | 좋아요 수는 **저장하지 않고 `COUNT`로 계산** | `books`에 `like_count`를 두면 좋아요/취소 때마다 두 곳을 맞춰야 합니다. 데이터가 적은 미니 프로젝트에서는 계산으로 충분합니다. |
 | 대여는 **도서 1권 = 실물 1권**으로 단순화 | `returned_at`이 비어 있는 대여 기록이 있으면 "대여 중"입니다. 재고 수량 컬럼이 필요 없습니다. |
 | AI 표지 후보 3장은 **저장하지 않음** | 선택한 1장만 `books.cover_image_url`에 저장하는 현재 방식을 유지합니다. |
+| 회원 탈퇴는 **행을 지우지 않고 탈퇴 처리**(소프트 삭제) | 탈퇴해도 좋아요 수와 후기가 남아야 합니다. `deleted_at`을 기록하고 이메일·이름·비밀번호를 지워 개인정보만 없앱니다. |
 
 ## ERD
 
@@ -39,6 +40,7 @@ erDiagram
         varchar  role "USER | ADMIN (기본 USER)"
         datetime created_at "가입일"
         datetime updated_at "수정일"
+        datetime deleted_at "탈퇴일 (NULL이면 활성 회원)"
     }
 
     BOOKS {
@@ -108,7 +110,9 @@ erDiagram
 | `rentals` | 사용자당 동시 대여 최대 3권 (팀 결정 필요) |
 | `rentals.due_at` | 대여일 + 14일. `returned_at IS NULL AND due_at < 지금`이면 연체로 표시 |
 | 도서 삭제 | 대여 중이면 삭제 불가(409). 그 외에는 likes·favorites·reviews·rentals 모두 `ON DELETE CASCADE` |
-| 회원 탈퇴 | likes·favorites `CASCADE`. reviews는 함께 삭제. 대여 중이면 탈퇴 불가 |
+| 회원 탈퇴 | 대여 중이면 탈퇴 불가(409). `users` 행은 남기고 `deleted_at` 기록, 이메일은 `deleted_{id}@withdrawn.local`, 이름은 `탈퇴한 회원`, 비밀번호는 임의 값으로 교체 (같은 이메일로 재가입 가능) |
+| 회원 탈퇴 후 데이터 | likes·reviews **유지** (좋아요 수 유지, 후기 작성자는 "탈퇴한 회원"으로 표시). favorites 삭제. 반납 완료된 rentals 이력 유지 |
+| 탈퇴한 회원 | 로그인·내 정보 조회 불가 (`deleted_at IS NOT NULL`이면 없는 사용자로 취급) |
 
 ### 화면에 보여 줄 계산 값 (컬럼이 아님)
 
@@ -213,7 +217,7 @@ erDiagram
 |---|---|
 | 401 Unauthorized | 로그인 없이 좋아요·즐겨찾기·후기·대여 요청 |
 | 403 Forbidden | USER가 도서 등록·수정·삭제·표지 요청, 남의 후기 수정·삭제, 남의 대여 반납 |
-| 409 Conflict | 이미 가입된 이메일, 이미 좋아요·즐겨찾기한 도서, 이미 후기를 쓴 도서, 이미 대여 중인 도서, 대여 중인 도서 삭제, 대여 한도(3권) 초과 |
+| 409 Conflict | 이미 가입된 이메일, 이미 좋아요·즐겨찾기한 도서, 이미 후기를 쓴 도서, 이미 대여 중인 도서, 대여 중인 도서 삭제, 대여 한도(3권) 초과, 대여 중인 회원의 탈퇴 |
 
 ## 화면 영향 (참고)
 

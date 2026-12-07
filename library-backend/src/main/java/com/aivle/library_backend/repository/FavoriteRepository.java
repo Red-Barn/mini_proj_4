@@ -12,6 +12,7 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     List<Favorite> findAllByUserIdOrderByCreatedAtDescIdDesc(Long userId);
     boolean existsByUserIdAndBookId(Long userId, Long bookId);
     long deleteByUserIdAndBookId(Long userId, Long bookId);
+    void deleteByUserId(Long userId);
 
     // 팀 BookRepository 완성 전, ERD의 books 테이블로 존재 여부만 확인
     @Query(value = "SELECT COUNT(*) FROM books WHERE id = :bookId", nativeQuery = true)

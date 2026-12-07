@@ -4,14 +4,11 @@ package com.aivle.library_backend.controller;
 import com.aivle.library_backend.domain.Review;
 import com.aivle.library_backend.service.ReviewService;
 
-import jakarta.servlet.http.HttpServletRequest;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
@@ -24,7 +21,7 @@ public class ReviewController {
         this.reviewService = reviewService;
     }
 
-    // 18. 도서별 후기 목록 조회 (누구나)
+    // 18. 도서별 후기 목록 조회
     @GetMapping("/books/{id}/reviews")
     public List<Review> getReviewsByBook(
             @PathVariable Long id) {
@@ -32,16 +29,13 @@ public class ReviewController {
         return reviewService.getReviewsByBook(id);
     }
 
-    // 19. 후기 작성 (USER)
+    // 19. 후기 작성
     @PostMapping("/books/{id}/reviews")
     public ResponseEntity<Review> createReview(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> request,
-            HttpServletRequest httpRequest) {
+            @RequestBody Map<String, Object> request) {
 
-        requireUserRole(httpRequest);
-
-        Long userId = getCurrentUserId(httpRequest);
+        Long userId = getUserId(request);
         String content = getContent(request);
 
         Review review = reviewService.createReview(
@@ -55,14 +49,13 @@ public class ReviewController {
                 .body(review);
     }
 
-    // 20. 후기 수정 (작성자)
+    // 20. 후기 수정
     @PatchMapping("/reviews/{id}")
     public Review updateReview(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> request,
-            HttpServletRequest httpRequest) {
+            @RequestBody Map<String, Object> request) {
 
-        Long userId = getCurrentUserId(httpRequest);
+        Long userId = getUserId(request);
         String content = getContent(request);
 
         return reviewService.updateReview(
@@ -72,77 +65,48 @@ public class ReviewController {
         );
     }
 
-    // 21. 후기 삭제 (작성자 또는 ADMIN)
+    // 21. 후기 삭제
     @DeleteMapping("/reviews/{id}")
     public ResponseEntity<Void> deleteReview(
             @PathVariable Long id,
-            HttpServletRequest httpRequest) {
+            @RequestParam Long userId) {
 
-        Long userId = getCurrentUserId(httpRequest);
-        boolean isAdmin = httpRequest.isUserInRole("ADMIN");
-
-        reviewService.deleteReview(
-                id,
-                userId,
-                isAdmin
-        );
+        reviewService.deleteReview(id, userId);
 
         return ResponseEntity.noContent().build();
     }
 
-    // 22. 관리자 전체 후기 목록 조회 (ADMIN)
+    // 22. 관리자 전체 후기 목록 조회
     @GetMapping("/admin/reviews")
     public List<Review> getAllReviews(
-            HttpServletRequest httpRequest) {
+            @RequestParam Long userId) {
 
-        if (!httpRequest.isUserInRole("ADMIN")) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "관리자만 접근할 수 있습니다."
-            );
-        }
-
-        return reviewService.getAllReviews();
+        return reviewService.getAllReviews(userId);
     }
 
-    // 로그인 사용자 ID 확인
-    private Long getCurrentUserId(
-            HttpServletRequest httpRequest) {
+    // 요청에서 사용자 ID 추출
+    private Long getUserId(Map<String, Object> request) {
 
-        Principal principal = httpRequest.getUserPrincipal();
+        Object value = request.get("userId");
 
-        if (principal == null) {
+        if (value == null) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "로그인이 필요합니다."
+                    HttpStatus.BAD_REQUEST,
+                    "사용자 ID가 필요합니다."
             );
         }
 
         try {
-            return Long.valueOf(principal.getName());
+            return Long.valueOf(value.toString());
         } catch (NumberFormatException e) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "사용자 ID를 확인할 수 없습니다."
+                    HttpStatus.BAD_REQUEST,
+                    "사용자 ID는 숫자여야 합니다."
             );
         }
     }
 
-    // USER 권한 확인
-    private void requireUserRole(
-            HttpServletRequest httpRequest) {
-
-        getCurrentUserId(httpRequest);
-
-        if (!httpRequest.isUserInRole("USER")) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "일반 사용자 권한이 필요합니다."
-            );
-        }
-    }
-
-    // 후기 내용 추출
+    // 요청에서 후기 내용 추출
     private String getContent(Map<String, Object> request) {
 
         Object content = request.get("content");

@@ -75,7 +75,7 @@ export async function generateCover(
   return images;
 }
 export async function saveCover(bookId, imageUrl) {
-  const response = await fetch(`http://localhost:3000/books/${bookId}`, {
+  const response = await fetch(`/api/books/${bookId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

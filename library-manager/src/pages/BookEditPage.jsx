@@ -17,7 +17,7 @@ function BookEditPage() {
       setError('')
 
       try {
-        const response = await fetch(`http://localhost:3000/books/${id}`)
+        const response = await fetch(`/api/books/${id}`)
         if (!response.ok) {
           throw new Error('도서 조회 실패')
         }
@@ -65,7 +65,7 @@ function BookEditPage() {
 
     try {
       const checkResponse = await fetch(
-        `http://localhost:3000/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
+        `/api/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
       )
 
       if (!checkResponse.ok) {
@@ -73,12 +73,12 @@ function BookEditPage() {
       }
 
       const sameBooks = await checkResponse.json()
-      if (sameBooks.some((book) => String(book.id) !== id)) {
+      if (sameBooks.duplicate && (title.trim() !== original.title.trim() || content.trim() !== original.content.trim())) {
         setError('이미 등록된 도서입니다.')
         return
       }
 
-      const response = await fetch(`http://localhost:3000/books/${id}`, {
+      const response = await fetch(`/api/books/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

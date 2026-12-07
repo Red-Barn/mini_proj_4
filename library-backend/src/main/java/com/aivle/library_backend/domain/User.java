@@ -38,12 +38,15 @@ public class User {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
+    private LocalDateTime deletedAt;
+
     @Builder
     public User(String email, String password, String name, Role role){
         this.email = email;
         this.password = password;
         this.name = name;
         this.role = (role != null) ? role : Role.USER;
+        this.deletedAt = null;
     }
 
     public void changeName(String name){
@@ -52,5 +55,16 @@ public class User {
 
     public void changeEmail(String email){
         this.email = email;
+    }
+
+    public void withdraw(String randomEncodePassword){
+        this.email = "deleted_" + this.id + "@withdrawn.local";
+        this.name = "탈퇴한 회원";
+        this.password = randomEncodePassword;
+        this.deletedAt = LocalDateTime.now();
+    }
+
+    public boolean isDeleted(){
+        return deletedAt != null;
     }
 }
