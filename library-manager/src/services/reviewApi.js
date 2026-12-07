@@ -9,7 +9,8 @@ async function request(path, options = {}) {
   })
 
   if (!response.ok) {
-    throw new Error(`요청 실패: ${response.status}`)
+    const errorData = await response.json().catch(() => null)
+    throw new Error(errorData?.message || `요청 실패: ${response.status}`)
   }
 
   if (response.status === 204) {
@@ -25,37 +26,31 @@ export function getReviews(bookId) {
 }
 
 // 후기 등록
-export function createReview(bookId, userId, content) {
+export function createReview(bookId, content) {
   return request(`/books/${encodeURIComponent(bookId)}/reviews`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      userId,
-      content,
-    }),
+    body: JSON.stringify({content}),
   })
 }
 
 // 후기 수정
-export function updateReview(reviewId, userId, content) {
+export function updateReview(reviewId, content) {
   return request(`/reviews/${encodeURIComponent(reviewId)}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      userId,
-      content,
-    }),
+    body: JSON.stringify({content}),
   })
 }
 
 // 후기 삭제
-export function deleteReview(reviewId, userId) {
+export function deleteReview(reviewId) {
   return request(
-    `/reviews/${encodeURIComponent(reviewId)}?userId=${encodeURIComponent(userId)}`,
+    `/reviews/${encodeURIComponent(reviewId)}`,
     {
       method: 'DELETE',
     }

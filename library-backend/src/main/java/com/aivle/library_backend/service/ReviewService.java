@@ -4,6 +4,8 @@ package com.aivle.library_backend.service;
 import com.aivle.library_backend.domain.Review;
 import com.aivle.library_backend.domain.User;
 import com.aivle.library_backend.domain.Role;
+import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.ReviewRepository;
 import com.aivle.library_backend.repository.UserRepository;
 
@@ -21,18 +23,23 @@ public class ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final UserRepository userRepository;
+    private final BookRepository bookRepository;
 
     public ReviewService(
             ReviewRepository reviewRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            BookRepository bookRepository) {
         this.reviewRepository = reviewRepository;
         this.userRepository = userRepository;
+        this.bookRepository = bookRepository;
     }
 
     // 19. 후기 등록 (USER)
     @Transactional
-    public Review createReview(
-            Long bookId, Long userId, String content) {
+    public Review createReview(Long bookId, Long userId, String content) {
+        if(!bookRepository.existsById(bookId)){
+            throw new CustomException(HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다.");
+        }
 
         User user = findUser(userId);
 

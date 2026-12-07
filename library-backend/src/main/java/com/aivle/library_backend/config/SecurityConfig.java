@@ -60,13 +60,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/books/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/books/*").hasRole("ADMIN")
 
-                        // USER 전용: 좋아요, 즐겨찾기, 후기 작성·수정
+                        // USER 전용: 좋아요, 즐겨찾기, 후기 작성
                         .requestMatchers("/books/*/likes").hasRole("USER")
                         .requestMatchers("/books/*/favorites", "/users/me/favorites").hasRole("USER")
                         .requestMatchers(HttpMethod.POST, "/books/*/reviews").hasRole("USER")
-                        .requestMatchers(HttpMethod.PATCH, "/reviews/*").hasRole("USER")
 
-                        // USER(본인 것) + ADMIN(전부): 후기 삭제
+                        // USER(본인 것) + ADMIN(전부): 후기 수정, 삭제
+                        .requestMatchers(HttpMethod.PATCH, "/reviews/*").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/reviews/*").hasAnyRole("USER", "ADMIN")
 
                         // 나머지: 로그인만 하면 됨 (내 정보, 탈퇴, 대여 등)
