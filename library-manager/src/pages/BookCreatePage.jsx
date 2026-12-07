@@ -28,7 +28,7 @@ function BookCreatePage() {
 
     try {
       const checkResponse = await fetch(
-        `http://localhost:3000/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
+        `/api/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
       )
 
       if (!checkResponse.ok) {
@@ -36,12 +36,12 @@ function BookCreatePage() {
       }
 
       const sameBooks = await checkResponse.json()
-      if (sameBooks.length > 0) {
+      if (sameBooks.duplicate) {
         setError('이미 등록된 도서입니다.')
         return
       }
 
-      const response = await fetch('http://localhost:3000/books', {
+      const response = await fetch('/api/books', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

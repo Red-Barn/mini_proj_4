@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import '../css/Header.css'
 import { useState, useRef } from 'react'
-export default function Header() {
+export default function Header({ user, authLoading, onLogout }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [text, setText] = useState(searchParams.get('q') ?? '')
@@ -61,9 +61,14 @@ export default function Header() {
       </form>
 
       {/* 3. 새 책 등록 버튼 (등록 페이지로 이동) */}
-      <Link to="/books/new" className="btn-create">
+      <div className="header-actions">
+        {authLoading ? <span className="header-user" role="status">확인 중…</span>
+          : user ? <><span className="header-user" title={user.email}>{user.name}님</span><button className="header-login" onClick={onLogout}>로그아웃</button></>
+          : <Link to="/login" className="header-login">로그인</Link>}
+      {user?.role === 'ADMIN' && <Link to="/books/new" className="btn-create">
         책 등록
-      </Link>
+      </Link>}
+      </div>
     </header>
   )
 }

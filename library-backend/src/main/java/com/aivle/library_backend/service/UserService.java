@@ -11,12 +11,14 @@ import com.aivle.library_backend.exception.UserNotFoundException;
 import com.aivle.library_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.boot.model.naming.IllegalIdentifierException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     // 내부용 -> 비밀번호까지 다 나옴
     private User findById(Long id){
@@ -36,13 +38,15 @@ public class UserService {
 
     public UserResponse signup(SignupRequest request){
         String email = request.getEmail();
+        String password = request.getPassword();
+
         if(userRepository.existsByEmail(email)){
             throw new DuplicateEmailException(email);
         }
 
         User user = User.builder()
                 .email(request.getEmail())
-                .password(request.getPassword()) // 이후 보안 설정
+                .password(passwordEncoder.encode(password))
                 .name(request.getName())
                 .role(Role.USER)
                 .build();
@@ -82,7 +86,7 @@ public class UserService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException(email));
 
-        if(!user.getPassword().equals(password)){
+        if(!passwordEncoder.matches(password, user.getPassword())){
             throw new IllegalArgumentException("비밀번호가 틀렸습니다.");
         }
 

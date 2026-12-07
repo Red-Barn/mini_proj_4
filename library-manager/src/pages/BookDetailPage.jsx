@@ -4,8 +4,7 @@ import FavoriteButton from '../components/FavoriteButton'
 import { useFavorites } from '../services/useFavorites'
 import '../css/BookDetailPage.css'
 
-// 팀의 json-server 주소에 맞춰 .env의 VITE_API_BASE_URL을 설정합니다.
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
+const API_BASE = '/api'
 
 function formatDate(value) {
   if (!value) return '정보 없음'
@@ -16,7 +15,7 @@ function formatDate(value) {
 export default function BookDetailPage({ setNotice }) {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { isFavorite, toggleFavorite } = useFavorites()
+  const { user, isFavorite, toggleFavorite, isPending } = useFavorites()
   const [resource, setResource] = useState({ status: 'loading', book: null, message: '' })
   const [retry, setRetry] = useState(0)
   const [deleting, setDeleting] = useState(false)
@@ -183,13 +182,13 @@ export default function BookDetailPage({ setNotice }) {
               )}
             </div>
 
-            <button
+            {user?.role === 'ADMIN' && <button
               type="button"
               className="bd-button bd-primary bd-cover-action"
               onClick={() => handleGoToCoverPage(book)}
             >
               AI 표지 생성
-            </button>
+            </button>}
           </aside>
 
           <div className="bd-information" style={{ position: 'relative' }}>
@@ -197,6 +196,7 @@ export default function BookDetailPage({ setNotice }) {
             <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 10 }}>
               <FavoriteButton
                 isFavorite={isFavorite(book.id)}
+          disabled={isPending(book.id)}
                 onToggle={() => toggleFavorite(book.id)}
                 size="48"
               />
@@ -223,7 +223,7 @@ export default function BookDetailPage({ setNotice }) {
               <p>{book.content || '등록된 내용이 없습니다.'}</p>
             </section>
 
-            <div className="bd-actions">
+            {user?.role === 'ADMIN' && <div className="bd-actions">
               <Link
                 className="bd-button bd-primary"
                 to={`/books/${encodeURIComponent(id)}/edit`}
@@ -242,7 +242,7 @@ export default function BookDetailPage({ setNotice }) {
               >
                 도서 삭제
               </button>
-            </div>
+            </div>}
           </div>
         </div>
       )}
