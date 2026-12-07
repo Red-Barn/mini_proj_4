@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -7,6 +7,11 @@ import BookDetailPage from './pages/BookDetailPage'
 import BookCreatePage from './pages/BookCreatePage'
 import BookEditPage from './pages/BookEditPage'
 import CoverGeneratePage from './pages/CoverGeneratePage'
+import LoginPage from './pages/LoginPage'
+import FavoritesProvider from './components/FavoritesProvider'
+import { logout } from './services/authService'
+import { getCurrentUser } from './services/authService'
+import './css/LoginPage.css'
 import './App.css'
 
 // URL 변경시 재 랜더링 -> key 변경 -> BookListPage 초기화 -> currentPage: 1
@@ -17,11 +22,27 @@ function BookListRoute() {
 
 export default function App() {
   const [notice, setNotice] = useState('')
+  const [user, setUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    getCurrentUser()
+      .then(currentUser => { if (active) setUser(currentUser) })
+      .catch(() => { if (active) setNotice('로그인 서버에 연결하지 못했어요 로그인 화면에서 다시 시도해주세요') })
+      .finally(() => { if (active) setAuthLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  async function handleLogout() {
+    try { await logout(); setUser(null); setNotice('로그아웃했어요') }
+    catch (err) { setNotice(err.message) }
+  }
 
   return (
     <BrowserRouter>
       <div className="library-app">
-        <Header />
+        <Header user={user} authLoading={authLoading} onLogout={handleLogout} />
 
         <main className="main-shell">
           {notice && (
@@ -30,7 +51,9 @@ export default function App() {
               <button type="button" aria-label="알림 닫기" onClick={() => setNotice('')}>×</button>
             </div>
           )}
+          <FavoritesProvider key={user?.id ?? 'guest'} user={user} onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }}>
           <Routes>
+            <Route path="/login" element={<LoginPage user={user} authLoading={authLoading} onLogin={currentUser => { setUser(currentUser); setNotice('로그인했어요') }} />} />
             <Route
               path="/"
               element={<BookListRoute />}
@@ -50,6 +73,7 @@ export default function App() {
             <Route path="/books/cover" element={<CoverGeneratePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </FavoritesProvider>
         </main>
 
         <Footer />

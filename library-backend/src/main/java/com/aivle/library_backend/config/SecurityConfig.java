@@ -27,6 +27,12 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
+                .logout(logout -> logout
+                        .logoutUrl("/auth/logout")
+                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204))
+                        .invalidateHttpSession(true)
+                        .deleteCookies("JSESSIONID")
+                        .permitAll())
 
                 // H2 콘솔 허용
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))

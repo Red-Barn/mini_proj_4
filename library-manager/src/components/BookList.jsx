@@ -10,7 +10,7 @@ function formatDate(value) {
 }
 
 function BookList({ books }) {
-  const { isFavorite, toggleFavorite } = useFavorites();
+  const { isFavorite, toggleFavorite, isPending } = useFavorites();
 
   if (!books || books.length === 0) {
     return <p className="book-list-empty">표시할 도서가 없습니다.</p>;
@@ -33,6 +33,7 @@ function BookList({ books }) {
               <td className="book-list-fav-cell">
                 <FavoriteButton
                   isFavorite={isFavorite(book.id)}
+          disabled={isPending(book.id)}
                   onToggle={() => toggleFavorite(book.id)}
                   size={20}
                 />

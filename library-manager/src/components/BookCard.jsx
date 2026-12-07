@@ -5,7 +5,7 @@ import { useFavorites } from '../services/useFavorites';
 
 // 도서 카드 1개: 표지 + 제목 + 저자. 클릭하면 상세 페이지로 이동
 function BookCard({book}) {
-  const { isFavorite, toggleFavorite } = useFavorites();
+  const { isFavorite, toggleFavorite, isPending } = useFavorites();
 
   return (
     <Link to={`/books/${book.id}`} className="book-card">
@@ -22,6 +22,7 @@ function BookCard({book}) {
         <h3 className="book-card-title" style={{ margin: 0 }}>{book.title}</h3>
         <FavoriteButton
           isFavorite={isFavorite(book.id)}
+          disabled={isPending(book.id)}
           onToggle={() => toggleFavorite(book.id)}
         />
       </div>
