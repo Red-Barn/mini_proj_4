@@ -55,10 +55,21 @@ public class SecurityConfig {
                         // everyone : 도서 목록 상세 후기 조회
                         .requestMatchers(HttpMethod.GET, "/books", "/books/**").permitAll()
 
-                        // admin : 도서 등록 수정 삭제
+                        // everyone : 후기 등록
+                        .requestMatchers(HttpMethod.POST, "/books/*/reviews").permitAll()
+
+                        // Review : 작성자 또는 admin 수정·삭제
                         .requestMatchers(HttpMethod.POST, "/books").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/books/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/books/*").hasRole("ADMIN")
+
+                        // Review : admin 전체 후기 조회
+                        .requestMatchers(HttpMethod.GET, "/books/*").hasRole("ADMIN")
+
+
+                        // admin : 리뷰 수정 삭제
+                        .requestMatchers(HttpMethod.PATCH, "/reviews/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/reviews/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/admin/reviews").hasRole("ADMIN")
 
                         // admin : 관리자 페이지
                         // API 엔드포인트 22번 /admin/reviews 때문에 필요 만약 지운다면 필요 없음
