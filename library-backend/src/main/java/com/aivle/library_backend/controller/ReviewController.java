@@ -31,13 +31,15 @@ public class ReviewController {
         return reviewService.getReviewsByBook(id);
     }
 
+
     // 19. 후기 작성
     @PostMapping("/books/{id}/reviews")
     public ResponseEntity<Review> createReview(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> request) {
+            @RequestBody Map<String, Object> request,
+            @AuthenticationPrincipal LoginUser loginUser) {
 
-        Long userId = getUserId(request);
+        Long userId = loginUser.id();
         String content = getContent(request);
 
         Review review = reviewService.createReview(
@@ -55,9 +57,10 @@ public class ReviewController {
     @PatchMapping("/reviews/{id}")
     public Review updateReview(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> request) {
+            @RequestBody Map<String, Object> request,
+            @AuthenticationPrincipal LoginUser loginUser) {
 
-        Long userId = getUserId(request);
+        Long userId = loginUser.id();
         String content = getContent(request);
 
         return reviewService.updateReview(
@@ -76,28 +79,6 @@ public class ReviewController {
         reviewService.deleteReview(id, loginUser.id());
 
         return ResponseEntity.noContent().build();
-    }
-
-    // 요청에서 사용자 ID 추출
-    private Long getUserId(Map<String, Object> request) {
-
-        Object value = request.get("userId");
-
-        if (value == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "사용자 ID가 필요합니다."
-            );
-        }
-
-        try {
-            return Long.valueOf(value.toString());
-        } catch (NumberFormatException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "사용자 ID는 숫자여야 합니다."
-            );
-        }
     }
 
     // 요청에서 후기 내용 추출
