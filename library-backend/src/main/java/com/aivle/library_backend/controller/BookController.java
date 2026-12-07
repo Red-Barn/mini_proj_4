@@ -3,11 +3,13 @@ package com.aivle.library_backend.controller;
 import com.aivle.library_backend.dto.book.BookCreateRequest;
 import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
+import com.aivle.library_backend.security.LoginUser;
 import com.aivle.library_backend.service.BookService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -41,12 +43,13 @@ public class BookController {
         return ResponseEntity.ok(bookService.getBooks(keyword, sort));
     }
 
-    // 6. 도서 상세 조회 (GET /books/{id}?userId=1)
+    // 6. 도서 상세 조회 (GET /books/{id})
     @GetMapping("/{id}")
     public ResponseEntity<BookResponse> getBookById(
             @PathVariable Long id,
-            @RequestParam(required = false) Long userId
+            @AuthenticationPrincipal LoginUser loginUser
     ) {
+        Long userId = (loginUser != null) ? loginUser.id() : null;
         return ResponseEntity.ok(bookService.getBookById(id, userId));
     }
 
