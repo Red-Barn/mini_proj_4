@@ -141,16 +141,19 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
                 </dl>
               </div>
 
-              {rental.status !== 'RETURNED' && (
-                <button
-                  type="button"
-                  className="rental-button rental-primary"
-                  disabled={returningId !== null}
-                  onClick={() => handleReturn(rental)}
-                >
-                  {returningId === rental.id ? '반납 중…' : '반납하기'}
-                </button>
-              )}
+              {/* 버튼 칸은 항상 같은 너비로 유지 (반납 완료면 비워 둠) */}
+              <div className="rental-action">
+                {rental.status !== 'RETURNED' && (
+                  <button
+                    type="button"
+                    className="rental-button rental-primary"
+                    disabled={returningId !== null}
+                    onClick={() => handleReturn(rental)}
+                  >
+                    {returningId === rental.id ? '반납 중…' : '반납하기'}
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
