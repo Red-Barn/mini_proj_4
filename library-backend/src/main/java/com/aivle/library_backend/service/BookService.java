@@ -40,6 +40,10 @@ public class BookService {
     }
 
     public List<BookResponse> getBooks(String keyword, String sort) {
+        return getBooks(keyword, sort, null);
+    }
+
+    public List<BookResponse> getBooks(String keyword, String sort, Long userId) {
         String sortType = (sort == null) ? "latest" : sort.toLowerCase();
 
         List<Book> books = switch (sortType) {
@@ -50,7 +54,11 @@ public class BookService {
         };
 
         return books.stream()
-                .map(book -> BookResponse.from(book, likeRepository.countByBookId(book.getId())))
+                .map(book -> {
+                    long likeCount = likeRepository.countByBookId(book.getId());
+                    boolean liked = userId != null && likeRepository.existsByUserIdAndBookId(userId, book.getId());
+                    return BookResponse.from(book, likeCount, liked);
+                })
                 .toList();
     }
     // 10. 도서 중복 검사

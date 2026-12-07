@@ -34,13 +34,15 @@ public class BookController {
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String content,
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false, defaultValue = "latest") String sort
+            @RequestParam(required = false, defaultValue = "latest") String sort,
+            @AuthenticationPrincipal LoginUser loginUser
     ) {
         if (title != null && content != null) {
             boolean duplicate = bookService.isDuplicate(title, content);
             return ResponseEntity.ok(Map.of("duplicate", duplicate));
         }
-        return ResponseEntity.ok(bookService.getBooks(keyword, sort));
+        Long userId = (loginUser != null) ? loginUser.id() : null;
+        return ResponseEntity.ok(bookService.getBooks(keyword, sort, userId));
     }
 
     // 6. 도서 상세 조회 (GET /books/{id})
