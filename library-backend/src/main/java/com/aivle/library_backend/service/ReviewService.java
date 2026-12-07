@@ -123,30 +123,6 @@ public class ReviewService {
         reviewRepository.delete(review);
     }
 
-    // 22. 관리자 전체 후기 목록 조회
-    public List<Review> getAllReviews(Long userId) {
-
-        User user = findUser(userId);
-
-        if (user.getRole() != Role.ADMIN) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "관리자만 접근할 수 있습니다."
-            );
-        }
-
-        List<Review> reviews = reviewRepository.findAll(
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
-
-        // 추가: 관리자 목록에도 작성자 이름 포함
-        for (Review review : reviews) {
-            setReviewUserName(review);
-        }
-
-        return reviews;
-    }
-
     // 추가: 작성자 이름 조회
     private void setReviewUserName(Review review) {
 

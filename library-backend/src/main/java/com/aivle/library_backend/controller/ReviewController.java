@@ -2,10 +2,12 @@
 package com.aivle.library_backend.controller;
 
 import com.aivle.library_backend.domain.Review;
+import com.aivle.library_backend.security.LoginUser;
 import com.aivle.library_backend.service.ReviewService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -69,19 +71,11 @@ public class ReviewController {
     @DeleteMapping("/reviews/{id}")
     public ResponseEntity<Void> deleteReview(
             @PathVariable Long id,
-            @RequestParam Long userId) {
+            @AuthenticationPrincipal LoginUser loginUser) {
 
-        reviewService.deleteReview(id, userId);
+        reviewService.deleteReview(id, loginUser.id());
 
         return ResponseEntity.noContent().build();
-    }
-
-    // 22. 관리자 전체 후기 목록 조회
-    @GetMapping("/admin/reviews")
-    public List<Review> getAllReviews(
-            @RequestParam Long userId) {
-
-        return reviewService.getAllReviews(userId);
     }
 
     // 요청에서 사용자 ID 추출
