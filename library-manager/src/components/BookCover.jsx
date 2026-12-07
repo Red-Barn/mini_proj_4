@@ -1,9 +1,12 @@
+import { useState } from 'react'
 // 표지 이미지. 이미지가 없으면 책 아이콘 + "책 표지" 자리 표시
 function BookCover({ src, alt = '책 표지' }) {
-  if (src) {
+  const [hasError, setHasError] = useState(false)
+
+  if (src && !hasError) {
     return (
       <div className="book-cover">
-        <img src={src} alt={alt} />
+        <img src={src} alt={alt} onError={() => setHasError(true)}/>
       </div>
     )
   }
