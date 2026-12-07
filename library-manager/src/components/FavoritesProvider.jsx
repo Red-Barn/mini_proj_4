@@ -64,7 +64,7 @@ export default function FavoritesProvider({ user, children, onAuthExpired }) {
       <span>{error}</span>
       {user && allowed ? <button onClick={() => { setError(''); setLoading(true); setRevision(value => value + 1) }}>다시 시도</button>
         : !user && <Link to="/login">로그인하기</Link>}
-      <button aria-label="즐겨찾기 알림 닫기" onClick={() => { setError(''); if (allowed) { setLoading(true); setRevision(value => value + 1) } }}>닫기</button>
+      <button type="button" title="알림 닫기" aria-label="즐겨찾기 알림 닫기" onClick={() => { setError(''); if (allowed) { setLoading(true); setRevision(value => value + 1) } }}>×</button>
     </div>}
     {children}
   </FavoritesContext.Provider>
