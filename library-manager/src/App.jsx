@@ -8,7 +8,6 @@ import BookCreatePage from './pages/BookCreatePage'
 import BookEditPage from './pages/BookEditPage'
 import CoverGeneratePage from './pages/CoverGeneratePage'
 import LoginPage from './pages/LoginPage'
-import MyRentalsPage from './pages/MyRentalsPage'
 import FavoritesProvider from './components/FavoritesProvider'
 import { logout } from './services/authService'
 import { getCurrentUser } from './services/authService'
@@ -16,9 +15,15 @@ import './css/LoginPage.css'
 import './App.css'
 
 // URL 변경시 재 랜더링 -> key 변경 -> BookListPage 초기화 -> currentPage: 1
-function BookListRoute() {
+function BookListRoute({ onNotice, onAuthExpired }) {
   const [sp] = useSearchParams()
-  return <BookListPage key={sp.get('q') ?? ''} />
+  return (
+    <BookListPage
+      key={sp.get('q') ?? ''}
+      onNotice={onNotice}
+      onAuthExpired={onAuthExpired}
+    />
+  )
 }
 
 export default function App() {
@@ -40,6 +45,11 @@ export default function App() {
     catch (err) { setNotice(err.message) }
   }
 
+  function handleAuthExpired() {
+    setUser(null)
+    setNotice('로그인이 만료됐어요 다시 로그인해주세요')
+  }
+
   return (
     <BrowserRouter>
       <div className="library-app">
@@ -52,32 +62,28 @@ export default function App() {
               <button type="button" aria-label="알림 닫기" onClick={() => setNotice('')}>×</button>
             </div>
           )}
-          <FavoritesProvider key={user?.id ?? 'guest'} user={user} onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }}>
-          <Routes>
-            <Route path="/login" element={<LoginPage user={user} authLoading={authLoading} onLogin={currentUser => { setUser(currentUser); setNotice('로그인했어요') }} />} />
-            <Route
-              path="/"
-              element={<BookListRoute />}
-            />
-            <Route
-              path="/books/new"
-              element={<BookCreatePage/>}
-            />
-            <Route
-              path="/books/:id"
-              element={<BookDetailPage setNotice={setNotice} />}
-            />
-            <Route
-              path="/books/:id/edit"
-              element={<BookEditPage/>}
-            />
-            <Route path="/books/cover" element={<CoverGeneratePage />} />
-            <Route
-              path="/rentals"
-              element={<MyRentalsPage user={user} authLoading={authLoading} setNotice={setNotice} onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }} />}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <FavoritesProvider key={user?.id ?? 'guest'} user={user} onAuthExpired={handleAuthExpired}>
+            <Routes>
+              <Route path="/login" element={<LoginPage user={user} authLoading={authLoading} onLogin={currentUser => { setUser(currentUser); setNotice('로그인했어요') }} />} />
+              <Route
+                path="/"
+                element={<BookListRoute onNotice={setNotice} onAuthExpired={handleAuthExpired} />}
+              />
+              <Route
+                path="/books/new"
+                element={<BookCreatePage />}
+              />
+              <Route
+                path="/books/:id"
+                element={<BookDetailPage setNotice={setNotice} />}
+              />
+              <Route
+                path="/books/:id/edit"
+                element={<BookEditPage />}
+              />
+              <Route path="/books/cover" element={<CoverGeneratePage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
           </FavoritesProvider>
         </main>
 
