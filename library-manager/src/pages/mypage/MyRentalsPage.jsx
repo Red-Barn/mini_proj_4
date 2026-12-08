@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Pagination from '../components/Pagination'
-import { getMyRentals, returnRental } from '../services/rentalApi'
-import '../css/MyRentalsPage.css'
+import Pagination from '../../components/Pagination'
+import { getMyRentals, returnRental } from '../../services/rentalApi'
+import '../../css/MyRentalsPage.css'
 
 const MAX_ACTIVE_RENTALS = 3
 const ITEMS_PER_PAGE = 10
@@ -112,10 +112,15 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
 
   return (
     <section className="rental-page" aria-labelledby="rental-title">
+      {status === 'success' && <dl className="mypage-summary" aria-label="대여 현황 요약">
+        <div><dt>대여 중 <span>최대 {MAX_ACTIVE_RENTALS}권</span></dt><dd>{activeCount}<small>권</small></dd><p>연체 도서 포함</p></div>
+        <div className={rentals.some(rental => rental.status === 'OVERDUE') ? 'has-overdue' : ''}><dt>연체</dt><dd>{rentals.filter(rental => rental.status === 'OVERDUE').length}<small>권</small></dd><p>반납일이 지난 도서</p></div>
+        <div><dt>반납 완료</dt><dd>{rentals.filter(rental => rental.status === 'RETURNED').length}<small>권</small></dd><p>지금까지 반납한 도서</p></div>
+      </dl>}
       <div className="rental-head">
-        <h1 id="rental-title">내 대여 목록</h1>
+        <h2 id="rental-title">내 대여</h2>
         {status === 'success' && (
-          <p className="rental-count">대여 중 <strong>{activeCount}</strong> / {MAX_ACTIVE_RENTALS}권 · 대여 기간 14일</p>
+          <p className="rental-count">대여 기간 14일 · 반납할 도서가 먼저 표시돼요</p>
         )}
       </div>
 
