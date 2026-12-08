@@ -65,7 +65,7 @@ export default function AdminPage({ onAuthExpired }) {
   return (
     <section className="admin-page">
       <div className="admin-header">
-        <div className="admin-title">
+        <div>
           <h1>관리자 페이지</h1>
           <p className="admin-subtitle">대여 현황과 연체 도서를 확인하세요</p>
         </div>
