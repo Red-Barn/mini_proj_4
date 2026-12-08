@@ -41,10 +41,11 @@ public class RentalService {
                 .stream().map(BookSummary::from)
                 .collect(Collectors.toMap(BookSummary::id, Function.identity()));
         Instant now = Instant.now();
-        // 도서가 있으면 현재 정보, 삭제됐으면 대여 당시 저장한 정보로 표시
+        // 도서의 현재 정보로 표시
         return rentals.stream()
                 .map(r -> RentalResponse.from(r,
-                        summaries.getOrDefault(r.getBookId(), BookSummary.from(r)), now)).toList();
+                        summaries.get(r.getBookId()), now))
+                .toList();
     }
     
     //대여
@@ -54,7 +55,7 @@ public class RentalService {
         // 사용자 행을 잠가 같은 사용자의 동시 대여 요청을 한 건씩 처리 (트랜잭션 끝나면 해제)
         repository.lockUser(userId)
                 .orElseThrow(() -> new CustomException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다"));
-        Book book = bookRepository.findById(bookId)
+        Book book = bookRepository.findByIdAndDeletedAtIsNull(bookId)
                 .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다"));
         if (repository.existsByBookIdAndReturnedAtIsNull(bookId))
             throw new CustomException(HttpStatus.CONFLICT, "이미 대여 중인 도서입니다");
@@ -84,10 +85,10 @@ public class RentalService {
             throw new CustomException(HttpStatus.CONFLICT, "이미 반납한 도서입니다");
         Instant now = Instant.now();
         rental.returnBook(now);
-        // 도서가 있으면 현재 정보, 삭제됐으면 대여 당시 저장한 정보로 표시
+        // 도서의 현재 정보로 표시
         BookSummary book = bookRepository.findById(rental.getBookId())
                 .map(BookSummary::from)
-                .orElseGet(() -> BookSummary.from(rental));
+                .orElse(null);
         return RentalResponse.from(rental, book, now);
     }
 

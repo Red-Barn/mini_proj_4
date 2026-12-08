@@ -37,6 +37,9 @@ public class Book {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -61,5 +64,13 @@ public class Book {
         if (coverImageUrl != null) {
             this.coverImageUrl = coverImageUrl;
         }
+    }
+
+    public boolean isDeleted(){
+        return deletedAt != null;
+    }
+
+    public void delete(){
+        this.deletedAt = LocalDateTime.now();
     }
 }

@@ -37,7 +37,7 @@ public class ReviewService {
     // 19. 후기 등록 (USER)
     @Transactional
     public Review createReview(Long bookId, Long userId, String content) {
-        if(!bookRepository.existsById(bookId)){
+        if(!bookRepository.existsByIdAndDeletedAtIsNull(bookId)){
             throw new CustomException(HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다.");
         }
 

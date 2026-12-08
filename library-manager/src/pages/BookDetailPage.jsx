@@ -1,3 +1,4 @@
+import { readErrorMessage } from "../services/errorMessage.js";
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FavoriteButton from '../components/FavoriteButton'
@@ -99,14 +100,15 @@ export default function BookDetailPage({ setNotice }) {
         credentials: 'include'
       })
 
-      if (!response.ok && response.status !== 404) throw new Error('delete failed')
-
+      if (!response.ok && response.status !== 404) {
+        throw new Error(await readErrorMessage(response, '삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.'))
+      }
       deleteDialog.current?.close()
       setNotice?.(response.status === 404 ? '이미 삭제된 도서입니다.' : '도서가 삭제되었습니다.')
       navigate('/', { replace: true })
     } catch (error) {
       if (error.name !== 'AbortError') {
-        setDeleteError('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+        setDeleteError(error.message)
       }
     } finally {
       deleteLock.current = false

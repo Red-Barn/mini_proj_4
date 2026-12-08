@@ -1,3 +1,4 @@
+import { readErrorMessage } from "../services/errorMessage.js";
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import '../css/BookCreatePage.css'
@@ -19,7 +20,7 @@ function BookEditPage() {
       try {
         const response = await fetch(`/api/books/${id}`)
         if (!response.ok) {
-          throw new Error('도서 조회 실패')
+          throw new Error(await readErrorMessage(response, '도서 정보를 불러오지 못했습니다.'))
         }
         const data = await response.json()
 
@@ -31,8 +32,8 @@ function BookEditPage() {
           author: data.author ?? '',
           content: data.content ?? ''
         })
-      } catch {
-        setError('도서 정보를 불러오지 못했습니다. 서버 연결을 확인해 주세요.')
+      } catch (err) {
+        setError(err.message)
       }
     }
 
@@ -69,7 +70,7 @@ function BookEditPage() {
       )
 
       if (!checkResponse.ok) {
-        throw new Error('중복 검사 요청에 실패했습니다.')
+        throw new Error(await readErrorMessage(checkResponse, '중복 검사에 실패했습니다.'))
       }
 
       const sameBooks = await checkResponse.json()
@@ -85,17 +86,14 @@ function BookEditPage() {
           title: title.trim(),
           author: author.trim(),
           content: content.trim(),
-          updatedAt: new Date().toISOString()
         })
       })
-
       if (!response.ok) {
-        throw new Error('도서 수정 실패')
+        throw new Error(await readErrorMessage(response, '도서를 수정하지 못했습니다.'))
       }
-
       navigate(`/books/${id}`)
-    } catch {
-      setError('도서를 수정하지 못했습니다. 서버 연결을 확인해 주세요.')
+    } catch (err) {
+      setError(err.message)
     }
   }
 

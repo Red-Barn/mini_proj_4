@@ -24,7 +24,7 @@ public class LikeService {
     // 13. 좋아요 등록
     @Transactional
     public void addLike(Long bookId, Long userId) {
-        Book book = bookRepository.findById(bookId)
+        Book book = bookRepository.findByIdAndDeletedAtIsNull(bookId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다. id=" + bookId
                 ));
