@@ -29,7 +29,3 @@ export function getAdminRentals(status = 'RENTED', signal) {
   const params = new URLSearchParams({ status })
   return adminRequest(`/admin/rentals?${params}`, { signal })
 }
-
-export function forceReturnRental(rentalId) {
-  return adminRequest(`/admin/rentals/${rentalId}/return`, { method: 'PATCH' })
-}

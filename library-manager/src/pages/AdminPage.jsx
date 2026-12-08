@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getAdminRentals, getAdminSummary, forceReturnRental } from '../services/adminApi'
+import { getAdminRentals, getAdminSummary } from '../services/adminApi'
 import '../css/AdminPage.css'
 
 const STATUS_TABS = [
@@ -19,13 +19,12 @@ function formatDate(isoString) {
   })
 }
 
-export default function AdminPage({ onNotice, onAuthExpired }) {
+export default function AdminPage({ onAuthExpired }) {
   const [summary, setSummary] = useState(null)
   const [rentals, setRentals] = useState([])
   const [status, setStatus] = useState('RENTED')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [returningId, setReturningId] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   const onAuthExpiredRef = useRef(onAuthExpired)
@@ -62,37 +61,12 @@ export default function AdminPage({ onNotice, onAuthExpired }) {
     return () => controller.abort()
   }, [status, reloadKey])
 
-  async function handleForceReturn(rental) {
-    const ok = window.confirm(
-      `"${rental.bookTitle}" 도서(대여자: ${rental.userName})를 강제 반납 처리할까요?`
-    )
-    if (!ok) return
-
-    setReturningId(rental.rentalId)
-    try {
-      await forceReturnRental(rental.rentalId)
-      onNotice?.('강제 반납 처리했어요')
-      setReloadKey((k) => k + 1)
-    } catch (err) {
-      if (err.message === 'UNAUTHORIZED') {
-        onAuthExpiredRef.current?.()
-      } else {
-        onNotice?.(err.message)
-      }
-    } finally {
-      setReturningId(null)
-    }
-  }
-
   return (
     <section className="admin-page">
       <div className="admin-header">
         <div>
           <h1>관리자 페이지</h1>
-          <p className="admin-subtitle">대여 현황과 연체 도서를 확인하고 관리할 수 있습니다.</p>
-        </div>
-        <div className="admin-quick-actions">
-          <Link to="/books/new" className="btn-create">새 도서 등록</Link>
+          <p className="admin-subtitle">대여 현황과 연체 도서를 확인할 수 있습니다.</p>
         </div>
       </div>
 
@@ -152,7 +126,6 @@ export default function AdminPage({ onNotice, onAuthExpired }) {
                 <th>반납 기한</th>
                 <th>반납일</th>
                 <th>상태</th>
-                <th>관리</th>
               </tr>
             </thead>
             <tbody>
@@ -178,20 +151,6 @@ export default function AdminPage({ onNotice, onAuthExpired }) {
                       <span className="status-badge is-overdue">연체</span>
                     ) : (
                       <span className="status-badge is-rented">대여 중</span>
-                    )}
-                  </td>
-                  <td>
-                    {!rental.returnedAt ? (
-                      <button
-                        type="button"
-                        className="admin-return-btn"
-                        disabled={returningId === rental.rentalId}
-                        onClick={() => handleForceReturn(rental)}
-                      >
-                        {returningId === rental.rentalId ? '처리 중...' : '강제 반납'}
-                      </button>
-                    ) : (
-                      '-'
                     )}
                   </td>
                 </tr>
