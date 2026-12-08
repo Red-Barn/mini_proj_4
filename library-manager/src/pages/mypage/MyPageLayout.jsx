@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import './MyPage.css'
 
 export default function MyPageLayout({ user, authLoading }) {
@@ -6,6 +6,8 @@ export default function MyPageLayout({ user, authLoading }) {
   const isAccountPage = pathname.endsWith('/withdrawal') || pathname.endsWith('/password')
   if (authLoading) return <p className="mypage-state" role="status">로그인 정보를 확인하고 있어요</p>
   if (!user) return <section className="mypage-state"><h1>마이페이지</h1><p>로그인 후 이용해주세요</p><Link to="/login">로그인하기</Link></section>
+
+  if (user.role !== 'USER') return <Navigate to="/" replace />
 
   return <section className="mypage-shell" aria-labelledby="mypage-title">
     <header className="mypage-heading">
