@@ -12,11 +12,18 @@ import PasswordChangePage from './pages/mypage/password/PasswordChangePage'
 import AccountWithdrawalPage from './pages/mypage/AccountWithdrawalPage'
 import MyPageLayout from './pages/mypage/MyPageLayout'
 import MyRentalsPage from './pages/mypage/MyRentalsPage'
+import AdminPage from './pages/AdminPage'
 import FavoritesProvider from './components/FavoritesProvider'
 import { logout } from './services/authService'
 import { getCurrentUser } from './services/authService'
 import './css/LoginPage.css'
 import './App.css'
+
+function AdminRoute({ user, authLoading, onNotice, onAuthExpired }) {
+  if (authLoading) return <p>권한을 확인하는 중...</p>
+  if (!user || user.role !== 'ADMIN') return <Navigate to="/" replace />
+  return <AdminPage onNotice={onNotice} onAuthExpired={onAuthExpired} />
+}
 
 export default function App() {
   const [notice, setNotice] = useState('')
@@ -78,6 +85,17 @@ export default function App() {
               <Route path="withdrawal" element={<AccountWithdrawalPage onWithdrawn={() => { setUser(null); setNotice('탈퇴가 완료됐어요') }} />} />
             </Route>
             <Route path="/rentals" element={<Navigate to="/mypage/rentals" replace />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute
+                  user={user}
+                  authLoading={authLoading}
+                  onNotice={setNotice}
+                  onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }}
+                />
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </FavoritesProvider>

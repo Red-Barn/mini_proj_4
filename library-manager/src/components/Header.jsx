@@ -1,6 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import '../css/Header.css'
 import { useState, useRef } from 'react'
+
 export default function Header({ user, authLoading, onLogout }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -13,13 +14,13 @@ export default function Header({ user, authLoading, onLogout }) {
     const keyword = text.trim()
 
     // 빈 검색 -> 전체 목록
-    if(keyword.length === 0){
+    if (keyword.length === 0) {
       navigate('/')
       return
     }
 
     // 두글자 미만 입력
-    if(keyword.length < 2){
+    if (keyword.length < 2) {
       // 에러 말풍선 띄우기
       inputRef.current.setCustomValidity('검색어는 2글자 이상 입력해주세요.')
       inputRef.current.reportValidity()
@@ -75,14 +76,25 @@ export default function Header({ user, authLoading, onLogout }) {
         </button>
       </form>
 
-      {/* 3. 새 책 등록 버튼 (등록 페이지로 이동) */}
+      {/* 3. 사용자 메뉴 및 새 책 등록 버튼 */}
       <div className="header-actions">
-        {authLoading ? <span className="header-user" role="status">확인 중…</span>
-          : user ? <><span className="header-user" title={user.email}>{user.name}님</span>{user.role === 'USER' && <Link to="/mypage" className="header-login">마이페이지</Link>}<button className="header-login" onClick={onLogout}>로그아웃</button></>
-          : <Link to="/login" className="header-login">로그인</Link>}
-      {user?.role === 'ADMIN' && <Link to="/books/new" className="btn-create">
-        책 등록
-      </Link>}
+        {authLoading ? (
+          <span className="header-user" role="status">확인 중…</span>
+        ) : user ? (
+          <>
+            <span className="header-user" title={user.email}>{user.name}님</span>
+            {user.role === 'USER' && <Link to="/mypage" className="header-login">마이페이지</Link>}
+            {user.role === 'ADMIN' && <Link to="/admin" className="header-login">관리자 페이지</Link>}
+            <button className="header-login" onClick={onLogout}>로그아웃</button>
+          </>
+        ) : (
+          <Link to="/login" className="header-login">로그인</Link>
+        )}
+        {user?.role === 'ADMIN' && (
+          <Link to="/books/new" className="btn-create">
+            책 등록
+          </Link>
+        )}
       </div>
     </header>
   )
