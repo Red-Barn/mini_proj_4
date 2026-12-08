@@ -49,6 +49,9 @@ public class BookService {
                                      boolean favoriteOnly, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
 
+        // PostgreSQL은 null > 파라미터 타입 인지 못함
+        if(keyword == null) keyword = "";
+
         Page<Book> books;
         if(favoriteOnly){
             books = bookRepository.findFavorites(userId, keyword, pageable);

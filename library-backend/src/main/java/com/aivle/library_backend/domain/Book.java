@@ -23,12 +23,10 @@ public class Book {
     @Column(nullable = false, length = 50)
     private String author;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @Lob
-    @Column(name = "cover_image_url")
+    @Column(name = "cover_image_url", columnDefinition = "TEXT")
     private String coverImageUrl;
 
     @Column(name = "created_at", updatable = false)

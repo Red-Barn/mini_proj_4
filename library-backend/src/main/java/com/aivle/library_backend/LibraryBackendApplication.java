@@ -31,24 +31,15 @@ public class LibraryBackendApplication {
 	CommandLineRunner initAdmin(UserRepository userRepository,
 								PasswordEncoder passwordEncoder) {
 		return args -> {
+			if(userRepository.existsByEmail("admin@example.com")){
+				return;
+			}
 			userRepository.saveAll(List.of(
 					User.builder()
 							.email("admin@example.com")
 							.password(passwordEncoder.encode("1234"))
 							.name("관리자")
 							.role(Role.ADMIN)
-							.build(),
-					User.builder()
-							.email("red_barn@naver.com")
-							.password(passwordEncoder.encode("1234"))
-							.name("김연신")
-							.role(Role.USER)
-							.build(),
-					User.builder()
-							.email("behoney1111@gmail.com")
-							.password(passwordEncoder.encode("1234"))
-							.name("김병헌")
-							.role(Role.USER)
 							.build()
 			));
 		};
