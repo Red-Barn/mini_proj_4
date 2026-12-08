@@ -5,7 +5,10 @@ import com.aivle.library_backend.dto.admin.AdminSummaryResponse;
 import com.aivle.library_backend.service.AdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -28,12 +31,5 @@ public class AdminController {
             @RequestParam(required = false, defaultValue = "RENTED") String status
     ) {
         return ResponseEntity.ok(adminService.getRentals(status));
-    }
-
-    // 관리자 강제 반납 처리
-    @PatchMapping("/rentals/{rentalId}/return")
-    public ResponseEntity<Void> forceReturn(@PathVariable Long rentalId) {
-        adminService.forceReturn(rentalId);
-        return ResponseEntity.noContent().build();
     }
 }
