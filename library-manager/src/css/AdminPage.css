@@ -4,7 +4,7 @@
   padding: 24px 16px;
   background-color: #f9fafb;
   color: #111827;
-  border-radius: 12px;
+  border-radius: 0;
 }
 
 .admin-header {
@@ -37,7 +37,7 @@
 .admin-stat-card {
   background: #ffffff;
   border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  border-radius: 0;
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@
   border: 1px solid #d1d5db;
   background: #ffffff;
   color: #1f2937;
-  border-radius: 6px;
+  border-radius: 0;
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 500;
@@ -91,7 +91,7 @@
   overflow-x: auto;
   background: #ffffff;
   border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  border-radius: 0;
 }
 
 .admin-table {
@@ -133,7 +133,7 @@
 .status-badge {
   display: inline-block;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -166,7 +166,7 @@
   border: 1px solid #d1d5db;
   background: #ffffff;
   color: #1f2937;
-  border-radius: 6px;
+  border-radius: 0;
   cursor: pointer;
 }
 
