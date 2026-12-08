@@ -2,7 +2,7 @@
 .login-card { width: min(100%, 420px); box-sizing: border-box; padding: 40px 32px; border: 1px solid #e2e8f0; border-radius: 20px; background: white; box-shadow: 0 12px 40px #0f172a08; }
 .login-eyebrow { color: #2563eb; font-size: 14px; font-weight: 700; }
 .login-card h1 { margin: 12px 0; font-size: 28px; color: #0f172a; }
-.login-description { margin-bottom: 30px; color: #64748b; line-height: 1.6; }
+.login-description { margin-bottom: 30px; color: #64748b; line-height: 1.6; font-size: 15px; white-space: nowrap;}
 .login-card form { display: flex; flex-direction: column; gap: 10px; }
 .login-card label { font-weight: 600; color: #334155; font-size: 14px; }
 .login-card input { width: 100%; box-sizing: border-box; padding: 13px 14px; border: 1px solid #cbd5e1; border-radius: 9px; margin-bottom: 12px; font: inherit; }
