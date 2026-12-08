@@ -1,4 +1,4 @@
-export default function FavoriteButton({ isFavorite, onToggle, disabled, size = 20 }) {
+export default function FavoriteButton({ isFavorite, onToggle, disabled, size = 20, variant = 'plain' }) {
   const handleClick = (e) => {
     e.preventDefault();
     e.stopPropagation(); 
@@ -7,7 +7,8 @@ export default function FavoriteButton({ isFavorite, onToggle, disabled, size = 
 
   // 숫자나 '32px' 문자열 모두 숫자로 변환
   const numericSize = typeof size === 'string' ? parseInt(size, 10) || 20 : size;
-  
+  const isCircle = variant === 'circle';
+
   return (
     <button
       type="button"
@@ -17,22 +18,31 @@ export default function FavoriteButton({ isFavorite, onToggle, disabled, size = 
       onClick={handleClick}
       aria-label={isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
       style={{
-        background: 'none',
-        border: 'none',
-        cursor: 'pointer',
-        padding: '4px',
+        background: isCircle ? (isFavorite ? '#fefce8' : '#ffffff') : 'none',
+        border: isCircle ? `1px solid ${isFavorite ? '#facc15' : '#d1d5db'}` : 'none',
+        borderRadius: isCircle ? '999px' : '0',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        padding: isCircle ? '0' : '4px',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: 'auto',
-        height: 'auto',
+        width: isCircle ? '44px' : 'auto',
+        height: isCircle ? '44px' : 'auto',
         minWidth: 'unset',
         minHeight: 'unset',
         flexShrink: 0,
-        transition: 'transform 0.15s ease',
+        transition: 'background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease',
       }}
-      onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.15)")}
-      onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+      onMouseEnter={(e) => {
+        if (!disabled) {
+          if (isCircle) e.currentTarget.style.backgroundColor = isFavorite ? '#fef9c3' : '#f9fafb';
+          else e.currentTarget.style.transform = 'scale(1.15)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (isCircle) e.currentTarget.style.backgroundColor = isFavorite ? '#fefce8' : '#ffffff';
+        else e.currentTarget.style.transform = 'scale(1)';
+      }}
     >
       <svg
         width={numericSize}

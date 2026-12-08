@@ -1,4 +1,3 @@
-import { readErrorMessage } from "../services/errorMessage.js";
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FavoriteButton from '../components/FavoriteButton'
@@ -100,15 +99,14 @@ export default function BookDetailPage({ setNotice }) {
         credentials: 'include'
       })
 
-      if (!response.ok && response.status !== 404) {
-        throw new Error(await readErrorMessage(response, '삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.'))
-      }
+      if (!response.ok && response.status !== 404) throw new Error('delete failed')
+
       deleteDialog.current?.close()
       setNotice?.(response.status === 404 ? '이미 삭제된 도서입니다.' : '도서가 삭제되었습니다.')
       navigate('/', { replace: true })
     } catch (error) {
       if (error.name !== 'AbortError') {
-        setDeleteError(error.message)
+        setDeleteError('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.')
       }
     } finally {
       deleteLock.current = false
@@ -224,7 +222,7 @@ export default function BookDetailPage({ setNotice }) {
 
           <div className="bd-information" style={{ position: 'relative' }}>
             {/* 우측 상단 좋아요 및 즐겨찾기 버튼 */}
-            <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ position: 'absolute', top: 0, right: '24px', zIndex: 10, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <LikeButton
                 bookId={book.id}
                 initialLiked={book.liked}
@@ -237,7 +235,8 @@ export default function BookDetailPage({ setNotice }) {
                 isFavorite={isFavorite(book.id)}
                 disabled={isPending(book.id)}
                 onToggle={() => toggleFavorite(book.id)}
-                size="48"
+                size={20}
+                variant="circle"
               />
             </div>
 

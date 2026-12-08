@@ -1,4 +1,4 @@
-.book-detail-page { --bd-primary:#246652; --bd-ink:#243c38; --bd-muted:#6c7e76; --bd-line:#e0e6df; color:var(--bd-ink); padding:28px 0 48px; }
+.book-detail-page { --bd-primary:#246652; --bd-ink:#243c38; --bd-muted:#6c7e76; --bd-line:#e0e6df; color:var(--bd-ink); padding:28px clamp(20px, 4vw, 48px) 48px; }
 .book-detail-page * { box-sizing:border-box; }
 .bd-back { display:inline-block; margin-bottom:32px; color:var(--bd-muted); font-size:13px; text-decoration:none; }
 .bd-back:hover { color:var(--bd-primary); text-decoration:underline; }
@@ -33,7 +33,7 @@
 .bd-notice button:focus-visible { outline:3px solid #b68330; outline-offset:2px; }
 
 /* 날짜 줄: 등록일·수정일 왼쪽, 대여 영역 오른쪽 끝 */
-.bd-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; border-bottom:1px solid var(--bd-line); padding:20px 0; }
+.bd-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; border-bottom:1px solid var(--bd-line); padding:20px 0; margin-right:24px; }
 .bd-meta .bd-dates { border-bottom:0; padding:0; }
 
 /* 대여 상태 및 대여하기 버튼 */
