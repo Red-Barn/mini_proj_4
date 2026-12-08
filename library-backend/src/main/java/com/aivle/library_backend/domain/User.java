@@ -57,6 +57,8 @@ public class User {
         this.email = email;
     }
 
+    public void changePassword(String encodedPassword) { this.password = encodedPassword; }
+
     public void withdraw(String randomEncodePassword){
         this.email = "deleted_" + this.id + "@withdrawn.local";
         this.name = "탈퇴한 회원";

@@ -81,7 +81,7 @@ export default function App() {
             <Route path="/mypage" element={<MyPageLayout user={user} authLoading={authLoading} />}>
               <Route index element={<Navigate to="rentals" replace />} />
               <Route path="rentals" element={<MyRentalsPage user={user} authLoading={authLoading} setNotice={setNotice} onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }} />} />
-              <Route path="password" element={<PasswordChangePage />} />
+              <Route path="password" element={<PasswordChangePage onChanged={() => setNotice('비밀번호가 변경됐어요')} />} />
               <Route path="withdrawal" element={<AccountWithdrawalPage onWithdrawn={() => { setUser(null); setNotice('탈퇴가 완료됐어요') }} />} />
             </Route>
             <Route path="/rentals" element={<Navigate to="/mypage/rentals" replace />} />
