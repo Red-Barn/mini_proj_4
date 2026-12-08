@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,4 +21,13 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :userId")
     Optional<User> lockUser(@Param("userId") Long userId);
+    // 관리자용 대여 목록 조회
+    List<Rental> findAllByReturnedAtIsNullOrderByRentedAtDescIdDesc();
+    List<Rental> findAllByReturnedAtIsNullAndDueAtBeforeOrderByDueAtAscIdDesc(Instant now);
+    List<Rental> findAllByReturnedAtIsNotNullOrderByReturnedAtDescIdDesc();
+    List<Rental> findAllByOrderByRentedAtDescIdDesc();
+
+    // 관리자용 요약 카운트
+    long countByReturnedAtIsNull();
+    long countByReturnedAtIsNullAndDueAtBefore(Instant now);
 }
