@@ -83,7 +83,7 @@ export default function Header({ user, authLoading, onLogout }) {
         ) : user ? (
           <>
             <span className="header-user" title={user.email}>{user.name}님</span>
-            {user.role === 'USER' && <Link to="/rentals" className="header-login">내 대여</Link>}
+            <Link to="/mypage" className="header-login">마이페이지</Link>
             {user.role === 'ADMIN' && <Link to="/admin" className="header-login">관리자 페이지</Link>}
             <button className="header-login" onClick={onLogout}>로그아웃</button>
           </>

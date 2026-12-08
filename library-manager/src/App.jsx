@@ -8,7 +8,10 @@ import BookCreatePage from './pages/BookCreatePage'
 import BookEditPage from './pages/BookEditPage'
 import CoverGeneratePage from './pages/CoverGeneratePage'
 import LoginPage from './pages/LoginPage'
-import MyRentalsPage from './pages/MyRentalsPage'
+import PasswordChangePage from './pages/mypage/password/PasswordChangePage'
+import AccountWithdrawalPage from './pages/mypage/AccountWithdrawalPage'
+import MyPageLayout from './pages/mypage/MyPageLayout'
+import MyRentalsPage from './pages/mypage/MyRentalsPage'
 import AdminPage from './pages/AdminPage'
 import FavoritesProvider from './components/FavoritesProvider'
 import { logout } from './services/authService'
@@ -75,10 +78,13 @@ export default function App() {
               element={<BookEditPage/>}
             />
             <Route path="/books/cover" element={<CoverGeneratePage />} />
-            <Route
-              path="/rentals"
-              element={<MyRentalsPage user={user} authLoading={authLoading} setNotice={setNotice} onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }} />}
-            />
+            <Route path="/mypage" element={<MyPageLayout user={user} authLoading={authLoading} />}>
+              <Route index element={<Navigate to="rentals" replace />} />
+              <Route path="rentals" element={<MyRentalsPage user={user} authLoading={authLoading} setNotice={setNotice} onAuthExpired={() => { setUser(null); setNotice('로그인이 만료됐어요 다시 로그인해주세요') }} />} />
+              <Route path="password" element={<PasswordChangePage />} />
+              <Route path="withdrawal" element={<AccountWithdrawalPage onWithdrawn={() => { setUser(null); setNotice('탈퇴가 완료됐어요') }} />} />
+            </Route>
+            <Route path="/rentals" element={<Navigate to="/mypage/rentals" replace />} />
             <Route
               path="/admin"
               element={
