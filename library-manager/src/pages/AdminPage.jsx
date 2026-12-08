@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAdminRentals, getAdminSummary } from '../services/adminApi'
 import { isAuthExpired } from '../services/apiClient'
-import './mypage/MyPage.css'
 import '../css/AdminPage.css'
 
 const STATUS_TABS = [
@@ -64,43 +63,60 @@ export default function AdminPage({ onAuthExpired }) {
   }, [status, reloadKey])
 
   return (
-    <section className="mypage-shell admin-shell" aria-labelledby="admin-title">
-      <header className="mypage-heading">
+    <section className="admin-page">
+      <div className="admin-header">
         <div>
-          <h1 id="admin-title">관리자 페이지</h1>
-          <p><strong>도서관 대여 현황</strong>과 연체 도서를 확인하세요</p>
+          <h1>관리자 페이지</h1>
+          <p className="admin-subtitle">대여 현황과 연체 도서를 확인하세요</p>
         </div>
-        <Link className="mypage-browse" to="/">도서 둘러보기 <span aria-hidden="true">↗</span></Link>
-      </header>
+        <Link to="/" className="admin-browse-btn">
+          도서 둘러보기 ↗
+        </Link>
+      </div>
 
       {summary && (
-        <dl className="mypage-summary admin-summary" aria-label="관리 현황 요약">
-          <div>
-            <dt>전체 도서 <span>삭제 도서 제외</span></dt>
-            <dd>{summary.totalBooks}<small>권</small></dd>
-            <p>현재 등록된 도서</p>
+        <div className="admin-summary-card">
+          <div className="admin-stat-item">
+            <span className="stat-label">전체 도서</span>
+            <div className="stat-value-row">
+              <strong className="stat-value">{summary.totalBooks}</strong>
+              <span className="stat-unit">권</span>
+            </div>
+            <span className="stat-desc">등록된 전체 도서</span>
           </div>
-          <div>
-            <dt>현재 대여 중</dt>
-            <dd>{summary.activeRentals}<small>권</small></dd>
-            <p>연체 도서 포함</p>
+
+          <div className="admin-stat-item">
+            <span className="stat-label">현재 대여 중</span>
+            <div className="stat-value-row">
+              <strong className="stat-value">{summary.activeRentals}</strong>
+              <span className="stat-unit">권</span>
+            </div>
+            <span className="stat-desc">연체 도서 포함</span>
           </div>
-          <div className={summary.overdueRentals > 0 ? 'has-overdue' : ''}>
-            <dt>연체 중</dt>
-            <dd>{summary.overdueRentals}<small>권</small></dd>
-            <p>반납일이 지난 도서</p>
+
+          <div className={`admin-stat-item ${summary.overdueRentals > 0 ? 'is-danger' : ''}`}>
+            <span className="stat-label">연체 중</span>
+            <div className="stat-value-row">
+              <strong className="stat-value">{summary.overdueRentals}</strong>
+              <span className="stat-unit">권</span>
+            </div>
+            <span className="stat-desc">반납일이 지난 도서</span>
           </div>
-          <div>
-            <dt>활성 회원</dt>
-            <dd>{summary.activeUsers}<small>명</small></dd>
-            <p>탈퇴하지 않은 회원</p>
+
+          <div className="admin-stat-item">
+            <span className="stat-label">활성 회원</span>
+            <div className="stat-value-row">
+              <strong className="stat-value">{summary.activeUsers}</strong>
+              <span className="stat-unit">명</span>
+            </div>
+            <span className="stat-desc">탈퇴 제외 회원</span>
           </div>
-        </dl>
+        </div>
       )}
 
-      <div className="admin-list-head">
-        <h2>대여 기록</h2>
-        <div className="admin-tabs" role="tablist" aria-label="대여 상태">
+      <div className="admin-section-header">
+        <h2>대여 현황</h2>
+        <div className="admin-tabs" role="tablist">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.value}
@@ -116,59 +132,67 @@ export default function AdminPage({ onAuthExpired }) {
         </div>
       </div>
 
-      {loading ? (
-        <div className="admin-state" role="status">대여 기록을 불러오는 중입니다…</div>
-      ) : error ? (
-        <div className="admin-state" role="alert">
-          <p>{error}</p>
-          <button type="button" className="mypage-submit-btn" onClick={() => setReloadKey((k) => k + 1)}>다시 시도</button>
-        </div>
-      ) : rentals.length === 0 ? (
-        <div className="admin-state">해당 상태의 대여 기록이 없어요.</div>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>도서명</th>
-                <th>대여자</th>
-                <th>대여일</th>
-                <th>반납 기한</th>
-                <th>반납일</th>
-                <th>상태</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rentals.map((rental) => (
-                <tr key={rental.rentalId} className={!rental.returnedAt && rental.overdue ? 'is-overdue' : ''}>
-                  <td>
-                    <Link to={`/books/${rental.bookId}`} className="admin-book-link">
-                      {rental.bookTitle}
-                    </Link>
-                    {rental.bookAuthor && <div className="admin-subtext">{rental.bookAuthor}</div>}
-                  </td>
-                  <td>
-                    <div>{rental.userName}</div>
-                    <div className="admin-subtext">{rental.userEmail}</div>
-                  </td>
-                  <td>{formatDate(rental.rentedAt)}</td>
-                  <td>{formatDate(rental.dueAt)}</td>
-                  <td>{formatDate(rental.returnedAt)}</td>
-                  <td>
-                    {rental.returnedAt ? (
-                      <span className="admin-badge is-returned">반납 완료</span>
-                    ) : rental.overdue ? (
-                      <span className="admin-badge is-overdue">연체</span>
-                    ) : (
-                      <span className="admin-badge is-renting">대여 중</span>
-                    )}
-                  </td>
+      <div className="admin-panel">
+        {loading ? (
+          <p className="admin-empty">불러오는 중...</p>
+        ) : error ? (
+          <div className="admin-error" role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)}>
+              다시 시도
+            </button>
+          </div>
+        ) : rentals.length === 0 ? (
+          <div className="admin-empty">
+            <p>해당 상태의 대여 기록이 없어요.</p>
+          </div>
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>도서명</th>
+                  <th>대여자</th>
+                  <th>대여일</th>
+                  <th>반납 기한</th>
+                  <th>반납일</th>
+                  <th>상태</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {rentals.map((rental) => (
+                  <tr key={rental.rentalId}>
+                    <td>
+                      <Link to={`/books/${rental.bookId}`} className="admin-book-link">
+                        {rental.bookTitle}
+                      </Link>
+                      {rental.bookAuthor && (
+                        <div className="admin-subtext">{rental.bookAuthor}</div>
+                      )}
+                    </td>
+                    <td>
+                      <div>{rental.userName}</div>
+                      <div className="admin-subtext">{rental.userEmail}</div>
+                    </td>
+                    <td>{formatDate(rental.rentedAt)}</td>
+                    <td>{formatDate(rental.dueAt)}</td>
+                    <td>{formatDate(rental.returnedAt)}</td>
+                    <td>
+                      {rental.returnedAt ? (
+                        <span className="status-badge is-returned">반납 완료</span>
+                      ) : rental.overdue ? (
+                        <span className="status-badge is-overdue">연체</span>
+                      ) : (
+                        <span className="status-badge is-rented">대여 중</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </section>
   )
 }
