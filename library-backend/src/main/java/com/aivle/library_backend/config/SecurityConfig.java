@@ -54,8 +54,9 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console/**", "/error").permitAll()
                         .requestMatchers("/auth/signup", "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/books", "/books/**").permitAll()
-
-                        // ADMIN 전용: 도서 등록·수정·삭제
+                        
+                        // ADMIN 전용: 도서 등록·수정·삭제, 관리자 페이지
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/books").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/books/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/books/*").hasRole("ADMIN")

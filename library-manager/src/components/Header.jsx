@@ -39,7 +39,22 @@ export default function Header({ user, authLoading, onLogout }) {
     <header className="site-header">
       {/* 1. 홈 버튼 (목록 페이지로 이동) */}
       <Link to="/" className="brand" onClick={handleHomeClick}>
-        <span className="brand-icon"></span> 도서관리 시스템
+        <span>도서관리 시스템</span>
+        <svg
+          className="brand-icon"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </svg>
       </Link>
 
       {/* 2. 검색창 */}
