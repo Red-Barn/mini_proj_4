@@ -1,3 +1,5 @@
+import { readErrorMessage } from "./errorMessage.js";
+
 const OPENAI_URL = "https://api.openai.com/v1/images/generations";
 
 function createCoverPrompt(title, content, customPrompt = "") {
@@ -78,15 +80,12 @@ export async function saveCover(bookId, imageUrl) {
   const response = await fetch(`/api/books/${bookId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      coverImageUrl: imageUrl,
-      updatedAt: new Date().toISOString()
-    })
-  });
+    body: JSON.stringify({ coverImageUrl: imageUrl })
+  })
 
   if (!response.ok) {
-    throw new Error("표지 저장 실패");
+    throw new Error(await readErrorMessage(response, "표지를 저장하지 못했습니다."))
   }
 
-  return await response.json();
+  return await response.json()
 }

@@ -8,16 +8,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface BookRepository extends JpaRepository<Book, Long> {
 
-    // 10. 도서 중복 검사
-    boolean existsByTitleAndContent(String title, String content);
+    // 10. 도서 중복 검사: 삭제된 책은 제외 (같은 책을 다시 등록할 수 있도록)
+    boolean existsByTitleAndContentAndDeletedAtIsNull(String title, String content);
+
+    // 삭제되지 않은 도서 하나 조회
+    Optional<Book> findByIdAndDeletedAtIsNull(Long id);
+
+    // 삭제되지 않은 도서인지 확인
+    boolean existsByIdAndDeletedAtIsNull(Long id);
 
     // 5-1. 최신 등록순
     @Query("""
             SELECT b FROM Book b
-            WHERE (:keyword IS NULL OR :keyword = ''
+            WHERE b.deletedAt IS NULL
+                AND(:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))
             ORDER BY b.createdAt DESC
@@ -27,7 +35,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     // 5-2. 최근 수정순
     @Query("""
             SELECT b FROM Book b
-            WHERE (:keyword IS NULL OR :keyword = ''
+            WHERE b.deletedAt IS NULL
+                AND(:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))
             ORDER BY b.updatedAt DESC
@@ -37,7 +46,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     // 5-3. 제목순 (가나다/ABC 오름차순)
     @Query("""
             SELECT b FROM Book b
-            WHERE (:keyword IS NULL OR :keyword = ''
+            WHERE b.deletedAt IS NULL
+                AND(:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))
             ORDER BY b.title ASC
@@ -48,7 +58,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     @Query( value = """
             SELECT b FROM Book b
             LEFT JOIN Like l ON l.book = b
-            WHERE (:keyword IS NULL OR :keyword = ''
+            WHERE b.deletedAt IS NULL
+                AND(:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))
             GROUP BY b
@@ -56,7 +67,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
             """,
             countQuery = """
             SELECT COUNT(b) FROM Book b
-            WHERE (:keyword IS NULL OR :keyword = ''
+            WHERE b.deletedAt IS NULL
+                AND(:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))
             """)
@@ -67,6 +79,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
             SELECT b FROM Book b
             JOIN Favorite f ON f.bookId = b.id
             WHERE f.userId = :userId
+              AND b.deletedAt IS NULL
               AND (:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))
@@ -76,6 +89,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
             SELECT COUNT(b) FROM Book b
             JOIN Favorite f ON f.bookId = b.id
             WHERE f.userId = :userId
+              AND b.deletedAt IS NULL
               AND (:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))

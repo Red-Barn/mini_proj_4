@@ -1,3 +1,4 @@
+import { readErrorMessage } from "../services/errorMessage.js";
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../css/BookCreatePage.css'
@@ -28,11 +29,10 @@ function BookCreatePage() {
 
     try {
       const checkResponse = await fetch(
-        `/api/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
+          `/api/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
       )
-
       if (!checkResponse.ok) {
-        throw new Error('중복 검사 요청에 실패했습니다.')
+        throw new Error(await readErrorMessage(checkResponse, '중복 검사에 실패했습니다.'))
       }
 
       const sameBooks = await checkResponse.json()
@@ -48,18 +48,15 @@ function BookCreatePage() {
           title: title.trim(),
           author: author.trim(),
           content: content.trim(),
-          createdAt: now,
-          updatedAt: now
         })
       })
-
       if (!response.ok) {
-        throw new Error('도서 등록 요청에 실패했습니다.')
+        throw new Error(await readErrorMessage(response, '도서를 등록하지 못했습니다.'))
       }
 
       navigate('/')
-    } catch {
-      setError('도서를 등록하지 못했습니다. 서버 연결을 확인해 주세요.')
+    } catch (err) {
+      setError(err.message)
     }
   }
 

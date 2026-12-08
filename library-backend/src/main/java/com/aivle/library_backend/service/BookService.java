@@ -7,6 +7,7 @@ import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
 import com.aivle.library_backend.exception.CustomException;
 import com.aivle.library_backend.repository.BookRepository;
+import com.aivle.library_backend.repository.FavoriteRepository;
 import com.aivle.library_backend.repository.LikeRepository;
 import com.aivle.library_backend.repository.RentalRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class BookService {
     private final BookRepository bookRepository;
     private final LikeRepository likeRepository;
     private final RentalRepository rentalRepository;
+    private final FavoriteRepository favoriteRepository;
 
     // 7. 도서 등록
     @Transactional
@@ -71,7 +73,7 @@ public class BookService {
     }
     // 10. 도서 중복 검사
     public boolean isDuplicate(String title, String content) {
-        return bookRepository.existsByTitleAndContent(title, content);
+        return bookRepository.existsByTitleAndContentAndDeletedAtIsNull(title, content);
     }
 
     // 6. 도서 상세 조회 (likeCount, liked, rentable 포함)
@@ -97,7 +99,7 @@ public class BookService {
         return BookResponse.from(book, likeCount);
     }
 
-    // 9. 도서 삭제 (연관 좋아요 선삭제)
+    // 9. 도서 삭제 (즐겨찾기만 지우고 좋아요 후기 대여 이력 유지)
     @Transactional
     public void deleteBook(Long id) {
         Book book = findBookOrThrow(id);
@@ -105,12 +107,13 @@ public class BookService {
         if (rentalRepository.existsByBookIdAndReturnedAtIsNull(id)) {
             throw new CustomException(HttpStatus.CONFLICT, "대여 중인 도서는 삭제할 수 없습니다.");
         }
-        likeRepository.deleteByBookId(id);
-        bookRepository.delete(book);
+
+        favoriteRepository.deleteByBookId(id);
+        book.delete();
     }
 
     private Book findBookOrThrow(Long id) {
-        return bookRepository.findById(id)
+        return bookRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다. id=" + id
                 ));
