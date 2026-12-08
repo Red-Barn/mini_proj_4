@@ -20,9 +20,9 @@ public record AdminRentalResponse(
         Instant returnedAt,
         boolean overdue
 ) {
-    public static AdminRentalResponse of(Rental rental, Book book, User user, Instant now) {
-        String bookTitle = (book != null) ? book.getTitle() : "알 수 없는 도서";
-        String bookAuthor = (book != null) ? book.getAuthor() : "-";
+    public static AdminRentalResponse of(Rental rental, User user, Book book, Instant now) {
+        String bookTitle = (book != null) ? book.getTitle() : "삭제된 도서";
+        String bookAuthor = (book != null) ? book.getAuthor() : "";
         String userName = (user != null) ? user.getName() : "알 수 없음";
         String userEmail = (user != null) ? user.getEmail() : "-";
         boolean userDeleted = (user != null) && user.isDeleted();

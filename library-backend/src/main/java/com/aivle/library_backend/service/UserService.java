@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.aivle.library_backend.dto.user.PasswordChangeRequest;
 
 import java.util.UUID;
 
@@ -104,5 +105,20 @@ public class UserService {
         }
 
         return UserResponse.from(user);
+    }
+
+    @Transactional
+    public void changePassword(Long id, PasswordChangeRequest request) {
+        User user = findById(id);
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new CustomException(ErrorCode.PASSWORD_MISMATCH);
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new CustomException(ErrorCode.PASSWORD_SAME_AS_OLD);
+        }
+
+        user.changePassword(passwordEncoder.encode(request.getNewPassword()));
     }
 }

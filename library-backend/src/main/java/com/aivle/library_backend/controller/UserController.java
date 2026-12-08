@@ -1,9 +1,6 @@
 package com.aivle.library_backend.controller;
 
-import com.aivle.library_backend.dto.user.LoginRequest;
-import com.aivle.library_backend.dto.user.SignupRequest;
-import com.aivle.library_backend.dto.user.UserResponse;
-import com.aivle.library_backend.dto.user.UserUpdateRequest;
+import com.aivle.library_backend.dto.user.*;
 import com.aivle.library_backend.security.LoginUser;
 import com.aivle.library_backend.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,6 +38,13 @@ public class UserController {
     public UserResponse updateMe(@AuthenticationPrincipal LoginUser loginUser,
                                  @RequestBody @Valid UserUpdateRequest request){
         return userService.update(loginUser.id(), request);
+    }
+
+    @PatchMapping("/users/me/password")
+    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal LoginUser loginUser,
+                                               @RequestBody @Valid PasswordChangeRequest request){
+        userService.changePassword(loginUser.id(), request);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/users/me")

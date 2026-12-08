@@ -42,3 +42,17 @@
 
 .mypage-account-links { display:flex; flex-wrap:wrap; gap:20px; }
 .mypage-browse:disabled { opacity:.5; cursor:not-allowed; }
+
+
+/* 비밀번호 변경 폼 */
+.mypage-password-form { display:flex; flex-direction:column; gap:18px; width:100%; max-width:420px; margin:24px auto 0; text-align:left; }
+.mypage-field { display:flex; flex-direction:column; gap:8px; }
+.mypage-field label { font-size:13px; font-weight:600; color:#334d41; }
+.mypage-field input { height:42px; padding:0 14px; border:1px solid #dce4db; border-radius:8px; background:#fff; color:#243c38; font:inherit; font-size:14px; transition:border-color .15s ease; }
+.mypage-field input:focus { border-color:#246652; }
+.mypage-field input:disabled { background:#f4f7f2; opacity:.7; }
+.mypage-form-error { margin:0; font-size:13px; color:#a23f33; font-weight:500; }
+.mypage-form-actions { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:6px; }
+.mypage-submit-btn { padding:11px 20px; border:0; border-radius:8px; background:#246652; color:#fff; font:inherit; font-size:13px; font-weight:600; cursor:pointer; transition:background-color .15s ease; }
+.mypage-submit-btn:hover:not(:disabled) { background:#1b4f3f; }
+.mypage-submit-btn:disabled { opacity:.5; cursor:not-allowed; }

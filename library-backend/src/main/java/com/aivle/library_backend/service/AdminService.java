@@ -56,20 +56,23 @@ public class AdminService {
                 .map(Rental::getUserId)
                 .collect(Collectors.toSet());
 
-        Map<Long, User> userMap = userRepository.findAllById(userIds).stream()
-                .collect(Collectors.toMap(User::getId, Function.identity()));
-
-        // 삭제된 도서도 대여 이력에는 제목이 보이도록 deletedAt 조건 없이 조회
         Set<Long> bookIds = rentals.stream()
                 .map(Rental::getBookId)
                 .collect(Collectors.toSet());
+
+        Map<Long, User> userMap = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
 
         Map<Long, Book> bookMap = bookRepository.findAllById(bookIds).stream()
                 .collect(Collectors.toMap(Book::getId, Function.identity()));
 
         return rentals.stream()
                 .map(rental -> AdminRentalResponse.of(
-                        rental, bookMap.get(rental.getBookId()), userMap.get(rental.getUserId()), now))
+                        rental,
+                        userMap.get(rental.getUserId()),
+                        bookMap.get(rental.getBookId()),
+                        now
+                ))
                 .toList();
     }
 }

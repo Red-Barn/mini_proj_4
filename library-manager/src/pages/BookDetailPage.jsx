@@ -204,7 +204,7 @@ export default function BookDetailPage({ setNotice }) {
 
           <div className="bd-information" style={{ position: 'relative' }}>
             {/* 우측 상단 좋아요 및 즐겨찾기 버튼 */}
-            <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ position: 'absolute', top: 0, right: '24px', zIndex: 10, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <LikeButton
                 bookId={book.id}
                 initialLiked={book.liked}
@@ -217,7 +217,8 @@ export default function BookDetailPage({ setNotice }) {
                 isFavorite={isFavorite(book.id)}
                 disabled={isPending(book.id)}
                 onToggle={() => toggleFavorite(book.id)}
-                size="48"
+                size={20}
+                variant="circle"
               />
             </div>
 

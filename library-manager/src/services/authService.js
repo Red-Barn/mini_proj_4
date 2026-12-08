@@ -26,3 +26,12 @@ export function signup(name, email, password) {
 export function withdraw() {
   return apiRequest('/users/me', { method: 'DELETE', fallbackMessage: '탈퇴 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.' })
 }
+
+// 비밀번호 변경
+export function changePassword(currentPassword, newPassword) {
+  return apiRequest('/users/me/password', {
+    method: 'PATCH',
+    json: { currentPassword, newPassword },
+    fallbackMessage: '비밀번호 변경을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  })
+}
