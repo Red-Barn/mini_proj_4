@@ -1,5 +1,6 @@
 package com.aivle.library_backend.dto.admin;
 
+import com.aivle.library_backend.domain.Book;
 import com.aivle.library_backend.domain.Rental;
 import com.aivle.library_backend.domain.User;
 
@@ -19,7 +20,9 @@ public record AdminRentalResponse(
         Instant returnedAt,
         boolean overdue
 ) {
-    public static AdminRentalResponse of(Rental rental, User user, Instant now) {
+    public static AdminRentalResponse of(Rental rental, User user, Book book, Instant now) {
+        String bookTitle = (book != null) ? book.getTitle() : "삭제된 도서";
+        String bookAuthor = (book != null) ? book.getAuthor() : "";
         String userName = (user != null) ? user.getName() : "알 수 없음";
         String userEmail = (user != null) ? user.getEmail() : "-";
         boolean userDeleted = (user != null) && user.isDeleted();
@@ -27,8 +30,8 @@ public record AdminRentalResponse(
         return new AdminRentalResponse(
                 rental.getId(),
                 rental.getBookId(),
-                rental.getBookTitle(),
-                rental.getBookAuthor(),
+                bookTitle,
+                bookAuthor,
                 rental.getUserId(),
                 userName,
                 userEmail,

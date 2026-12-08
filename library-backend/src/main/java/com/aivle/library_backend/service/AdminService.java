@@ -1,5 +1,6 @@
 package com.aivle.library_backend.service;
 
+import com.aivle.library_backend.domain.Book;
 import com.aivle.library_backend.domain.Rental;
 import com.aivle.library_backend.domain.User;
 import com.aivle.library_backend.dto.admin.AdminRentalResponse;
@@ -52,11 +53,23 @@ public class AdminService {
                 .map(Rental::getUserId)
                 .collect(Collectors.toSet());
 
+        Set<Long> bookIds = rentals.stream()
+                .map(Rental::getBookId)
+                .collect(Collectors.toSet());
+
         Map<Long, User> userMap = userRepository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
 
+        Map<Long, Book> bookMap = bookRepository.findAllById(bookIds).stream()
+                .collect(Collectors.toMap(Book::getId, Function.identity()));
+
         return rentals.stream()
-                .map(rental -> AdminRentalResponse.of(rental, userMap.get(rental.getUserId()), now))
+                .map(rental -> AdminRentalResponse.of(
+                        rental,
+                        userMap.get(rental.getUserId()),
+                        bookMap.get(rental.getBookId()),
+                        now
+                ))
                 .toList();
     }
 }
