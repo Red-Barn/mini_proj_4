@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Pagination from '../../components/Pagination'
 import { getMyRentals, returnRental } from '../../services/rentalApi'
+import { isAbortError, isAuthExpired } from '../../services/apiClient'
 import '../../css/MyRentalsPage.css'
 
 const MAX_ACTIVE_RENTALS = 3
@@ -35,8 +36,8 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
         const rentals = await getMyRentals(controller.signal)
         setResource({ status: 'success', rentals, message: '' })
       } catch (error) {
-        if (controller.signal.aborted || error.name === 'AbortError') return
-        if (error.message === 'UNAUTHORIZED') { authExpiredRef.current?.(); return }
+        if (controller.signal.aborted || isAbortError(error)) return
+        if (isAuthExpired(error)) { authExpiredRef.current?.(); return }
         setResource({ status: 'error', rentals: [], message: error.message })
       }
     }
@@ -58,7 +59,7 @@ export default function MyRentalsPage({ user, authLoading, setNotice, onAuthExpi
       }))
       setNotice?.(`『${rental.book?.title ?? '도서'}』을(를) 반납했어요.`)
     } catch (error) {
-      if (error.message === 'UNAUTHORIZED') onAuthExpired?.()
+      if (isAuthExpired(error)) onAuthExpired?.()
       else setNotice?.(error.message)
     } finally {
       returnLock.current = false

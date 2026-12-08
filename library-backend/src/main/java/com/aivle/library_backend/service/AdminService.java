@@ -1,9 +1,12 @@
 package com.aivle.library_backend.service;
 
+import com.aivle.library_backend.domain.Book;
 import com.aivle.library_backend.domain.Rental;
 import com.aivle.library_backend.domain.User;
 import com.aivle.library_backend.dto.admin.AdminRentalResponse;
 import com.aivle.library_backend.dto.admin.AdminSummaryResponse;
+import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
 import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.RentalRepository;
 import com.aivle.library_backend.repository.UserRepository;
@@ -45,7 +48,8 @@ public class AdminService {
             case "OVERDUE" -> rentalRepository.findAllByReturnedAtIsNullAndDueAtBeforeOrderByDueAtAscIdDesc(now);
             case "RETURNED" -> rentalRepository.findAllByReturnedAtIsNotNullOrderByReturnedAtDescIdDesc();
             case "ALL" -> rentalRepository.findAllByOrderByRentedAtDescIdDesc();
-            default -> rentalRepository.findAllByReturnedAtIsNullOrderByRentedAtDescIdDesc();
+            case "RENTED" -> rentalRepository.findAllByReturnedAtIsNullOrderByRentedAtDescIdDesc();
+            default -> throw new CustomException(ErrorCode.INVALID_RENTAL_STATUS);
         };
 
         Set<Long> userIds = rentals.stream()
@@ -55,8 +59,17 @@ public class AdminService {
         Map<Long, User> userMap = userRepository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
 
+        // 삭제된 도서도 대여 이력에는 제목이 보이도록 deletedAt 조건 없이 조회
+        Set<Long> bookIds = rentals.stream()
+                .map(Rental::getBookId)
+                .collect(Collectors.toSet());
+
+        Map<Long, Book> bookMap = bookRepository.findAllById(bookIds).stream()
+                .collect(Collectors.toMap(Book::getId, Function.identity()));
+
         return rentals.stream()
-                .map(rental -> AdminRentalResponse.of(rental, userMap.get(rental.getUserId()), now))
+                .map(rental -> AdminRentalResponse.of(
+                        rental, bookMap.get(rental.getBookId()), userMap.get(rental.getUserId()), now))
                 .toList();
     }
 }

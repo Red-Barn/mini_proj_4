@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { withdraw } from '../../services/authService'
+import { isAuthExpired } from '../../services/apiClient'
 
 export default function AccountWithdrawalPage({ onWithdrawn }) {
   const navigate = useNavigate()
@@ -15,16 +17,12 @@ export default function AccountWithdrawalPage({ onWithdrawn }) {
     setPending(true)
     setError('')
     try {
-      const response = await fetch('/api/users/me', { method: 'DELETE', credentials: 'include' })
-      if (!response.ok) {
-        const data = await response.json().catch(() => null)
-        throw new Error(response.status === 401 ? '로그인이 만료됐어요 다시 로그인해주세요'
-          : response.status < 500 && data?.message ? data.message
-          : '탈퇴 요청을 처리하지 못했어요 잠시 후 다시 시도해주세요')
-      }
+      await withdraw()
       onWithdrawn()
       navigate('/', { replace: true })
-    } catch (err) { setError(err.message) }
+    } catch (err) {
+      setError(isAuthExpired(err) ? '로그인이 만료됐어요. 다시 로그인해 주세요.' : err.message)
+    }
     finally { locked.current = false; setPending(false) }
   }
 

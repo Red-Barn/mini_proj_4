@@ -1,7 +1,8 @@
-import { readErrorMessage } from "../services/errorMessage.js";
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import '../css/BookCreatePage.css'
+import { checkDuplicate, getBook, updateBook } from '../services/bookApi'
+import { isAbortError } from '../services/apiClient'
 
 function BookEditPage() {
   const { id } = useParams()
@@ -14,15 +15,13 @@ function BookEditPage() {
   const [original, setOriginal] = useState({ title: '', author: '', content: '' })
 
   useEffect(() => {
+    const controller = new AbortController()
+
     async function fetchBook() {
       setError('')
 
       try {
-        const response = await fetch(`/api/books/${id}`)
-        if (!response.ok) {
-          throw new Error(await readErrorMessage(response, '도서 정보를 불러오지 못했습니다.'))
-        }
-        const data = await response.json()
+        const data = await getBook(id, controller.signal)
 
         setTitle(data.title ?? '')
         setAuthor(data.author ?? '')
@@ -33,11 +32,12 @@ function BookEditPage() {
           content: data.content ?? ''
         })
       } catch (err) {
-        setError(err.message)
+        if (!isAbortError(err)) setError(err.message)
       }
     }
 
     fetchBook()
+    return () => controller.abort()
   }, [id])
 
   async function handleSubmit(e) {
@@ -65,32 +65,17 @@ function BookEditPage() {
     setError('')
 
     try {
-      const checkResponse = await fetch(
-        `/api/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
-      )
-
-      if (!checkResponse.ok) {
-        throw new Error(await readErrorMessage(checkResponse, '중복 검사에 실패했습니다.'))
-      }
-
-      const sameBooks = await checkResponse.json()
+      const sameBooks = await checkDuplicate(title.trim(), content.trim())
       if (sameBooks.duplicate && (title.trim() !== original.title.trim() || content.trim() !== original.content.trim())) {
         setError('이미 등록된 도서입니다.')
         return
       }
 
-      const response = await fetch(`/api/books/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          author: author.trim(),
-          content: content.trim(),
-        })
+      await updateBook(id, {
+        title: title.trim(),
+        author: author.trim(),
+        content: content.trim(),
       })
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, '도서를 수정하지 못했습니다.'))
-      }
       navigate(`/books/${id}`)
     } catch (err) {
       setError(err.message)

@@ -4,7 +4,7 @@ import com.aivle.library_backend.service.FavoriteService;
 import com.aivle.library_backend.security.LoginUser;
 import com.aivle.library_backend.domain.Role;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
+import com.aivle.library_backend.exception.CustomException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -12,13 +12,13 @@ class FavoriteControllerTest {
     private final FavoriteService service = mock(FavoriteService.class);
     private final FavoriteController controller = new FavoriteController(service);
     @Test void anonymousReturns401WithoutCallingService() {
-        assertEquals(401, assertThrows(ResponseStatusException.class,
-                () -> controller.getMyFavorites(null)).getStatusCode().value());
+        assertEquals(401, assertThrows(CustomException.class,
+                () -> controller.getMyFavorites(null)).getStatus().value());
         verifyNoInteractions(service);
     }
     @Test void adminReturns403WithoutCallingService() {
-        assertEquals(403, assertThrows(ResponseStatusException.class,
-                () -> controller.addFavorite(10L, new LoginUser(1L,"admin@example.invalid",Role.ADMIN))).getStatusCode().value());
+        assertEquals(403, assertThrows(CustomException.class,
+                () -> controller.addFavorite(10L, new LoginUser(1L,"admin@example.invalid",Role.ADMIN))).getStatus().value());
         verifyNoInteractions(service);
     }
     @Test void usesAuthenticatedUserForAllOperations() {

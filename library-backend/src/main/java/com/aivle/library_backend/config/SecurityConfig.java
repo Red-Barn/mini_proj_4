@@ -1,6 +1,9 @@
 
 package com.aivle.library_backend.config;
 
+import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -10,11 +13,18 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 public class SecurityConfig {
+
+    // Security 필터에서 난 401/403도 GlobalExceptionHandler를 거쳐 { status, code, message } 형식으로 응답
+    private final HandlerExceptionResolver exceptionResolver;
+
+    public SecurityConfig(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+        this.exceptionResolver = exceptionResolver;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder(){
@@ -29,9 +39,11 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
+
+                // 로그아웃 POST /auth/logout -> 세션 삭제 후 204
                 .logout(logout -> logout
                         .logoutUrl("/auth/logout")
-                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204))
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
                         .permitAll())
@@ -39,14 +51,14 @@ public class SecurityConfig {
                 // H2 콘솔 허용
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
 
-                // 비로그인 예외 403 -> 401
+                // 비로그인 401(UNAUTHORIZED), 권한 부족 403(FORBIDDEN)을 JSON 에러 형식으로 응답
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-
-                // 로그아웃 POST /auth/logout -> 세션 삭제 후 204
-                .logout(logout -> logout
-                        .logoutUrl("/auth/logout")
-                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                        .authenticationEntryPoint((request, response, authException) ->
+                                exceptionResolver.resolveException(request, response, null,
+                                        new CustomException(ErrorCode.UNAUTHORIZED)))
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                exceptionResolver.resolveException(request, response, null,
+                                        new CustomException(ErrorCode.FORBIDDEN))))
 
                 // 규칙표
                 .authorizeHttpRequests(auth -> auth
@@ -54,7 +66,7 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console/**", "/error").permitAll()
                         .requestMatchers("/auth/signup", "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/books", "/books/**").permitAll()
-                        
+
                         // ADMIN 전용: 도서 등록·수정·삭제, 관리자 페이지
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/books").hasRole("ADMIN")

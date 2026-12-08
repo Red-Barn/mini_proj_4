@@ -4,6 +4,7 @@ import com.aivle.library_backend.dto.book.BookCreateRequest;
 import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
 import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
 import com.aivle.library_backend.security.LoginUser;
 import com.aivle.library_backend.service.BookService;
 import jakarta.validation.Valid;
@@ -47,7 +48,7 @@ public class BookController {
         }
 
         if(favoriteOnly && loginUser == null){
-            throw new CustomException(HttpStatus.UNAUTHORIZED, "로그인 후 즐겨찾기를 볼 수 있습니다.");
+            throw new CustomException(ErrorCode.UNAUTHORIZED, "로그인 후 즐겨찾기를 볼 수 있습니다.");
         }
 
         int safePage = Math.max(page, 0);

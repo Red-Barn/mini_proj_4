@@ -1,4 +1,4 @@
-import { readErrorMessage } from "./errorMessage.js";
+import { updateBook } from "./bookApi.js";
 
 const OPENAI_URL = "https://api.openai.com/v1/images/generations";
 
@@ -44,29 +44,35 @@ export async function generateCover(
 
   const prompt = createCoverPrompt(title, content, customPrompt);
 
-  const response = await fetch(OPENAI_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey.trim()}`
-    },
-    body: JSON.stringify({
-      model: "gpt-image-2",
-      prompt: prompt,
-      n: 3,
-      size: "1024x1536",
-      quality: quality,
-      output_format: "png"
-    })
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error?.message || "OpenAI 이미지 생성 실패");
+  let response;
+  try {
+    response = await fetch(OPENAI_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey.trim()}`
+      },
+      body: JSON.stringify({
+        model: "gpt-image-2",
+        prompt: prompt,
+        n: 3,
+        size: "1024x1536",
+        quality: quality,
+        output_format: "png"
+      })
+    });
+  } catch {
+    throw new Error("OpenAI 서버에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요.");
   }
 
-  const images = (data.data ?? [])
+  // 오류 응답이 JSON이 아닐 수도 있으므로 파싱 실패를 허용
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(data?.error?.message || `OpenAI 이미지 생성에 실패했습니다. (${response.status})`);
+  }
+
+  const images = (data?.data ?? [])
     .filter((image) => image.b64_json)
     .map((image) => `data:image/png;base64,${image.b64_json}`);
 
@@ -76,16 +82,6 @@ export async function generateCover(
 
   return images;
 }
-export async function saveCover(bookId, imageUrl) {
-  const response = await fetch(`/api/books/${bookId}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ coverImageUrl: imageUrl })
-  })
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, "표지를 저장하지 못했습니다."))
-  }
-
-  return await response.json()
+export function saveCover(bookId, imageUrl) {
+  return updateBook(bookId, { coverImageUrl: imageUrl });
 }

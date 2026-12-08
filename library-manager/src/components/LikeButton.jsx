@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { addLike, removeLike } from '../services/likeApi'
+import { isAuthExpired } from '../services/apiClient'
 import '../css/LikeButton.css'
 
 export default function LikeButton({
@@ -49,7 +50,7 @@ export default function LikeButton({
         onChange?.(bookId, true, nextCount)
       }
     } catch (err) {
-      if (err.message === 'UNAUTHORIZED') {
+      if (isAuthExpired(err)) {
         onAuthExpired?.()
       } else {
         onNotice?.(err.message)

@@ -5,21 +5,21 @@ import com.aivle.library_backend.domain.Review;
 import com.aivle.library_backend.domain.User;
 import com.aivle.library_backend.domain.Role;
 import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
 import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.ReviewRepository;
 import com.aivle.library_backend.repository.UserRepository;
 
-import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
 public class ReviewService {
+
+    public static final int MAX_CONTENT_LENGTH = 2000;
 
     private final ReviewRepository reviewRepository;
     private final UserRepository userRepository;
@@ -37,17 +37,12 @@ public class ReviewService {
     // 19. 후기 등록 (USER)
     @Transactional
     public Review createReview(Long bookId, Long userId, String content) {
-        if(!bookRepository.existsByIdAndDeletedAtIsNull(bookId)){
-            throw new CustomException(HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다.");
-        }
+        requireBook(bookId);
 
         User user = findUser(userId);
 
         if (user.getRole() != Role.USER) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "일반 사용자만 후기를 작성할 수 있습니다."
-            );
+            throw new CustomException(ErrorCode.USER_ROLE_REQUIRED, "일반 사용자만 후기를 작성할 수 있습니다.");
         }
 
         validateContent(content);
@@ -68,6 +63,7 @@ public class ReviewService {
 
     // 18. 도서별 후기 목록 조회
     public List<Review> getReviewsByBook(Long bookId) {
+        requireBook(bookId);
 
         List<Review> reviews = reviewRepository
                 .findByBookIdOrderByCreatedAtDesc(bookId);
@@ -88,15 +84,7 @@ public class ReviewService {
         User user = findUser(userId);
         Review review = findReview(reviewId);
 
-        boolean isAdmin = user.getRole() == Role.ADMIN;
-        boolean isAuthor = review.getUserId().equals(user.getId());
-
-        if (!isAuthor && !isAdmin) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "후기 수정 권한이 없습니다."
-            );
-        }
+        requireAuthorOrAdmin(user, review);
 
         validateContent(content);
 
@@ -117,15 +105,7 @@ public class ReviewService {
         User user = findUser(userId);
         Review review = findReview(reviewId);
 
-        boolean isAdmin = user.getRole() == Role.ADMIN;
-        boolean isAuthor = review.getUserId().equals(user.getId());
-
-        if (!isAuthor && !isAdmin) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "후기 삭제 권한이 없습니다."
-            );
-        }
+        requireAuthorOrAdmin(user, review);
 
         reviewRepository.delete(review);
     }
@@ -140,52 +120,48 @@ public class ReviewService {
         review.setUserName(userName);
     }
 
+    // 삭제되지 않은 도서인지 확인
+    private void requireBook(Long bookId) {
+        if (!bookRepository.existsByIdAndDeletedAtIsNull(bookId)) {
+            throw new CustomException(ErrorCode.BOOK_NOT_FOUND);
+        }
+    }
+
+    // 작성자 본인 또는 관리자만 허용
+    private void requireAuthorOrAdmin(User user, Review review) {
+        boolean isAdmin = user.getRole() == Role.ADMIN;
+        boolean isAuthor = review.getUserId().equals(user.getId());
+
+        if (!isAuthor && !isAdmin) {
+            throw new CustomException(ErrorCode.REVIEW_FORBIDDEN);
+        }
+    }
+
     // 공통 후기 조회
     private Review findReview(Long reviewId) {
-
         return reviewRepository.findById(reviewId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "존재하지 않는 후기입니다."
-                        )
-                );
+                .orElseThrow(() -> new CustomException(ErrorCode.REVIEW_NOT_FOUND));
     }
 
     // 사용자 조회
     private User findUser(Long userId) {
-
         if (userId == null || userId <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "올바른 사용자 ID가 필요합니다."
-            );
+            throw new CustomException(ErrorCode.INVALID_ID);
         }
 
         return userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "존재하지 않는 사용자입니다."
-                        )
-                );
+                .filter(user -> !user.isDeleted())
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
     }
 
     // 후기 내용 검증
     private void validateContent(String content) {
-
         if (content == null || content.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "후기 내용을 입력해주세요."
-            );
+            throw new CustomException(ErrorCode.REVIEW_CONTENT_REQUIRED);
         }
 
-        if (content.length() > 2000) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "후기는 2000자 이하여야 합니다."
-            );
+        if (content.length() > MAX_CONTENT_LENGTH) {
+            throw new CustomException(ErrorCode.REVIEW_CONTENT_TOO_LONG);
         }
     }
 }

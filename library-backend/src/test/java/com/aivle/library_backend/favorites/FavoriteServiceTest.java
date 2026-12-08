@@ -5,7 +5,7 @@ import com.aivle.library_backend.repository.FavoriteRepository;
 import com.aivle.library_backend.service.FavoriteService;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
+import com.aivle.library_backend.exception.CustomException;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -15,16 +15,16 @@ class FavoriteServiceTest {
     private final FavoriteService service = new FavoriteService(repository);
 
     @Test void missingBookReturns404() {
-        assertEquals(404, assertThrows(ResponseStatusException.class,
-                () -> service.addFavorite(1L, 10L)).getStatusCode().value());
+        assertEquals(404, assertThrows(CustomException.class,
+                () -> service.addFavorite(1L, 10L)).getStatus().value());
         verify(repository, never()).saveAndFlush(any());
     }
 
     @Test void duplicateReturns409() {
         when(repository.countBookById(10L)).thenReturn(1L);
         when(repository.existsByUserIdAndBookId(1L, 10L)).thenReturn(true);
-        assertEquals(409, assertThrows(ResponseStatusException.class,
-                () -> service.addFavorite(1L, 10L)).getStatusCode().value());
+        assertEquals(409, assertThrows(CustomException.class,
+                () -> service.addFavorite(1L, 10L)).getStatus().value());
         verify(repository, never()).saveAndFlush(any());
     }
 

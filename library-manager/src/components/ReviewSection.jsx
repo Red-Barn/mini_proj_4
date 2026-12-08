@@ -40,7 +40,7 @@ export default function ReviewSection({ bookId, user }) {
         }
       } catch (err) {
         if (active) {
-          setError('후기를 불러오지 못했습니다.')
+          setError(err.message)
         }
       } finally {
         if (active) {
@@ -74,7 +74,7 @@ export default function ReviewSection({ bookId, user }) {
       setContent('')
       reloadReviews()
     } catch (err) {
-      setError('후기 등록에 실패했습니다.')
+      setError(err.message)
     } finally {
       setSaving(false)
     }
@@ -100,7 +100,7 @@ export default function ReviewSection({ bookId, user }) {
       setEditContent('')
       reloadReviews()
     } catch (err) {
-      setError('후기 수정에 실패했습니다.')
+      setError(err.message)
     } finally {
       setSaving(false)
     }
@@ -119,7 +119,7 @@ export default function ReviewSection({ bookId, user }) {
       await deleteReview(reviewId)
       reloadReviews()
     } catch (err) {
-      setError('후기 삭제에 실패했습니다.')
+      setError(err.message)
     } finally {
       setSaving(false)
     }

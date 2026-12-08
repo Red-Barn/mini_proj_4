@@ -1,4 +1,3 @@
-import { readErrorMessage } from "../services/errorMessage.js";
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FavoriteButton from '../components/FavoriteButton'
@@ -7,8 +6,8 @@ import { useFavorites } from '../services/useFavorites'
 import '../css/BookDetailPage.css'
 import ReviewSection from '../components/ReviewSection'
 import { rentBook } from '../services/rentalApi'
-
-const API_BASE = '/api'
+import { deleteBook as deleteBookApi, getBook } from '../services/bookApi'
+import { ERROR_CODES, isAbortError, isAuthExpired } from '../services/apiClient'
 
 function formatDate(value) {
   if (!value) return '정보 없음'
@@ -39,41 +38,24 @@ export default function BookDetailPage({ setNotice }) {
       setDeleteError('')
 
       try {
-        const response = await fetch(`${API_BASE}/books/${encodeURIComponent(id)}`, {
-          signal: controller.signal,
-          credentials: 'include'
-        })
-
-        if (controller.signal.aborted) return
-
-        if (response.status === 404) {
-          setResource({
-            status: 'not-found',
-            book: null,
-            message: '삭제되었거나 존재하지 않는 도서입니다.'
-          })
-          return
-        }
-
-        if (!response.ok) throw new Error('request failed')
-
-        const book = await response.json()
+        const book = await getBook(id, controller.signal)
 
         if (!book || typeof book !== 'object' || Array.isArray(book) || book.id == null) {
-          throw new Error('invalid data')
+          throw new Error('도서 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
         }
 
         if (!controller.signal.aborted) {
           setResource({ status: 'success', book, message: '' })
         }
       } catch (error) {
-        if (!controller.signal.aborted && error.name !== 'AbortError') {
-          setResource({
-            status: 'error',
-            book: null,
-            message: '도서 정보를 불러오지 못했습니다. 서버 연결을 확인하고 다시 시도해 주세요.'
-          })
-        }
+        if (controller.signal.aborted || isAbortError(error)) return
+
+        // 없는 도서와 그 밖의 오류(400·500·네트워크)를 code로 구분
+        setResource({
+          status: error.code === ERROR_CODES.BOOK_NOT_FOUND ? 'not-found' : 'error',
+          book: null,
+          message: error.message,
+        })
       }
     }
 
@@ -94,20 +76,18 @@ export default function BookDetailPage({ setNotice }) {
     deleteController.current = controller
 
     try {
-      const response = await fetch(`${API_BASE}/books/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        signal: controller.signal,
-        credentials: 'include'
-      })
-
-      if (!response.ok && response.status !== 404) {
-        throw new Error(await readErrorMessage(response, '삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.'))
+      let alreadyDeleted = false
+      try {
+        await deleteBookApi(id, controller.signal)
+      } catch (error) {
+        if (error.code !== ERROR_CODES.BOOK_NOT_FOUND) throw error
+        alreadyDeleted = true
       }
       deleteDialog.current?.close()
-      setNotice?.(response.status === 404 ? '이미 삭제된 도서입니다.' : '도서가 삭제되었습니다.')
+      setNotice?.(alreadyDeleted ? '이미 삭제된 도서입니다.' : '도서가 삭제되었습니다.')
       navigate('/', { replace: true })
     } catch (error) {
-      if (error.name !== 'AbortError') {
+      if (!isAbortError(error)) {
         setDeleteError(error.message)
       }
     } finally {
@@ -126,10 +106,10 @@ export default function BookDetailPage({ setNotice }) {
       setResource(current => ({ ...current, book: { ...current.book, rentable: false } }))
       setNotice?.(`대여했어요. 반납 예정일은 ${formatDate(rental.dueAt)}입니다.`)
     } catch (error) {
-      if (error.message === 'UNAUTHORIZED') setNotice?.('로그인이 만료됐어요. 다시 로그인해주세요.')
+      if (isAuthExpired(error)) setNotice?.('로그인이 만료됐어요. 다시 로그인해주세요.')
       else setNotice?.(error.message)
-      // 다른 사용자가 먼저 대여한 경우 화면도 대여 중으로 변경
-      if (error.message === '이미 대여 중인 도서입니다') {
+      // 다른 사용자가 먼저 대여한 경우 화면도 대여 중으로 변경 (문구가 아닌 code로 판단)
+      if (error.code === ERROR_CODES.BOOK_ALREADY_RENTED) {
         setResource(current => ({ ...current, book: { ...current.book, rentable: false } }))
       }
     } finally {

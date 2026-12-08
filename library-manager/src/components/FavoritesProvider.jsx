@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FavoritesContext } from '../services/useFavorites'
+import { addFavorite, getMyFavorites, removeFavorite } from '../services/favoriteApi'
+import { ERROR_CODES, isAbortError, isAuthExpired } from '../services/apiClient'
 
 export default function FavoritesProvider({ user, children, onAuthExpired }) {
   const allowed = user?.role === 'USER'
@@ -16,14 +18,13 @@ export default function FavoritesProvider({ user, children, onAuthExpired }) {
     alive.current = true
     const controller = new AbortController()
     if (allowed) {
-      fetch('/api/users/me/favorites', { signal: controller.signal, credentials: 'include' })
-        .then(async response => {
-          if (response.status === 401) onAuthExpired()
-          if (!response.ok) throw new Error(response.status === 401 ? '로그인이 만료됐어요 다시 로그인해주세요' : '즐겨찾기를 불러오지 못했어요')
-          return response.json()
-        })
+      getMyFavorites(controller.signal)
         .then(data => { if (!controller.signal.aborted) setFavorites(data.map(item => String(item.bookId))) })
-        .catch(err => { if (!controller.signal.aborted) setError(err.message) })
+        .catch(err => {
+          if (controller.signal.aborted || isAbortError(err)) return
+          if (isAuthExpired(err)) onAuthExpired()
+          setError(err.message)
+        })
         .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     }
     return () => { alive.current = false; controller.abort() }
@@ -40,18 +41,17 @@ export default function FavoritesProvider({ user, children, onAuthExpired }) {
     setPending([...locks.current])
     const exists = favorites.includes(id)
     try {
-      const response = await fetch('/api/books/' + encodeURIComponent(id) + '/favorites', {
-        method: exists ? 'DELETE' : 'POST', credentials: 'include',
-      })
-      if (response.status === 401) onAuthExpired()
-      if (!response.ok && !(response.status === 409 && !exists)) {
-        throw new Error(response.status === 401 ? '로그인이 만료됐어요 다시 로그인해주세요'
-          : response.status === 403 ? '사용자 권한을 확인해주세요'
-          : response.status === 404 ? '삭제되었거나 존재하지 않는 도서예요'
-          : '즐겨찾기를 변경하지 못했어요 다시 시도해주세요')
+      try {
+        await (exists ? removeFavorite(id) : addFavorite(id))
+      } catch (err) {
+        // 이미 즐겨찾기된 상태라면 추가 성공으로 간주
+        if (exists || err.code !== ERROR_CODES.FAVORITE_ALREADY_EXISTS) throw err
       }
       if (alive.current) setFavorites(current => exists ? current.filter(item => item !== id) : [...new Set([...current, id])])
-    } catch (err) { if (alive.current) setError(err.message) }
+    } catch (err) {
+      if (isAuthExpired(err)) onAuthExpired()
+      if (alive.current) setError(err.message)
+    }
     finally {
       locks.current.delete(id)
       if (alive.current) setPending([...locks.current])

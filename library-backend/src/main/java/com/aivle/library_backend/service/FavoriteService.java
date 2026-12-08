@@ -4,10 +4,10 @@ import com.aivle.library_backend.domain.Favorite;
 import com.aivle.library_backend.repository.FavoriteRepository;
 
 
-import org.springframework.http.HttpStatus;
+import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @Service
@@ -29,9 +29,9 @@ public class FavoriteService {
         validateId(userId);
         validateId(bookId);
         if (favoriteRepository.countBookById(bookId) == 0)
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다");
+            throw new CustomException(ErrorCode.BOOK_NOT_FOUND);
         if (favoriteRepository.existsByUserIdAndBookId(userId, bookId))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 즐겨찾기에 추가한 도서입니다");
+            throw new CustomException(ErrorCode.FAVORITE_ALREADY_EXISTS);
         return favoriteRepository.saveAndFlush(new Favorite(userId, bookId));
     }
 
@@ -44,6 +44,6 @@ public class FavoriteService {
 
     private void validateId(Long id) {
         if (id == null || id <= 0)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "올바른 ID가 필요합니다");
+            throw new CustomException(ErrorCode.INVALID_ID);
     }
 }

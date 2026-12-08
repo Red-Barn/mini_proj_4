@@ -6,6 +6,7 @@ import com.aivle.library_backend.dto.book.BookPageResponse;
 import com.aivle.library_backend.dto.book.BookResponse;
 import com.aivle.library_backend.dto.book.BookUpdateRequest;
 import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
 import com.aivle.library_backend.repository.BookRepository;
 import com.aivle.library_backend.repository.FavoriteRepository;
 import com.aivle.library_backend.repository.LikeRepository;
@@ -14,10 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -89,6 +88,9 @@ public class BookService {
     @Transactional
     public BookResponse updateBook(Long id, BookUpdateRequest request) {
         Book book = findBookOrThrow(id);
+        rejectBlank(request.title(), "제목은 비워 둘 수 없습니다.");
+        rejectBlank(request.author(), "저자는 비워 둘 수 없습니다.");
+        rejectBlank(request.content(), "내용은 비워 둘 수 없습니다.");
         book.update(
                 request.title(),
                 request.author(),
@@ -105,7 +107,7 @@ public class BookService {
         Book book = findBookOrThrow(id);
         // 반납 안 된 대여가 있으면 삭제 불가
         if (rentalRepository.existsByBookIdAndReturnedAtIsNull(id)) {
-            throw new CustomException(HttpStatus.CONFLICT, "대여 중인 도서는 삭제할 수 없습니다.");
+            throw new CustomException(ErrorCode.BOOK_RENTED_CANNOT_DELETE);
         }
 
         favoriteRepository.deleteByBookId(id);
@@ -114,8 +116,13 @@ public class BookService {
 
     private Book findBookOrThrow(Long id) {
         return bookRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "도서를 찾을 수 없습니다. id=" + id
-                ));
+                .orElseThrow(() -> new CustomException(ErrorCode.BOOK_NOT_FOUND));
+    }
+
+    // PATCH에서 값을 보냈다면 공백만 있는 값은 허용하지 않음 (null은 "변경 안 함")
+    private void rejectBlank(String value, String message) {
+        if (value != null && value.isBlank()) {
+            throw new CustomException(ErrorCode.INVALID_INPUT, message);
+        }
     }
 }

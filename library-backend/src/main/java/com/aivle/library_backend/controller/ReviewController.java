@@ -2,6 +2,8 @@
 package com.aivle.library_backend.controller;
 
 import com.aivle.library_backend.domain.Review;
+import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
 import com.aivle.library_backend.security.LoginUser;
 import com.aivle.library_backend.service.ReviewService;
 
@@ -9,7 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -87,10 +88,7 @@ public class ReviewController {
         Object content = request.get("content");
 
         if (!(content instanceof String)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "후기 내용을 입력해주세요."
-            );
+            throw new CustomException(ErrorCode.REVIEW_CONTENT_REQUIRED);
         }
 
         return (String) content;

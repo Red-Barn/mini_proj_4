@@ -7,11 +7,11 @@ import com.aivle.library_backend.dto.user.SignupRequest;
 import com.aivle.library_backend.dto.user.UserResponse;
 import com.aivle.library_backend.dto.user.UserUpdateRequest;
 import com.aivle.library_backend.exception.CustomException;
+import com.aivle.library_backend.exception.ErrorCode;
 import com.aivle.library_backend.repository.FavoriteRepository;
 import com.aivle.library_backend.repository.RentalRepository;
 import com.aivle.library_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +30,7 @@ public class UserService {
     private User findById(Long id){
         return userRepository.findById(id)
                 .filter(user -> !user.isDeleted())
-                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "해당 아이디를 가진 사용자를 찾을 수 없습니다. : "  + id));
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
     }
 
     // 외부용 -> 비밀번호 제거된 DTO 사용
@@ -45,7 +45,7 @@ public class UserService {
         String password = request.getPassword();
 
         if(userRepository.existsByEmail(email)){
-            throw new CustomException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
+            throw new CustomException(ErrorCode.EMAIL_DUPLICATED);
         }
 
         User user = User.builder()
@@ -69,7 +69,7 @@ public class UserService {
 
         if(request.getEmail() != null && !newEmail.equals(existing.getEmail())){
             if(userRepository.existsByEmail(newEmail)){
-                throw new CustomException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
+                throw new CustomException(ErrorCode.EMAIL_DUPLICATED);
             }
             existing.changeEmail(request.getEmail());
         }
@@ -82,7 +82,7 @@ public class UserService {
         User user = findById(id);
 
         if(rentalRepository.countByUserIdAndReturnedAtIsNull(id) > 0){
-            throw new CustomException(HttpStatus.CONFLICT, "아직 대여중인 도서가 있습니다.");
+            throw new CustomException(ErrorCode.USER_HAS_ACTIVE_RENTALS);
         }
 
         favoriteRepository.deleteByUserId(id);
@@ -97,10 +97,10 @@ public class UserService {
 
         User user = userRepository.findByEmail(email)
                 .filter(u -> !u.isDeleted())
-                .orElseThrow(() -> new CustomException(HttpStatus.UNAUTHORIZED, "아이디(이메일) 또는 비밀번호가 올바르지 않습니다."));
+                .orElseThrow(() -> new CustomException(ErrorCode.LOGIN_FAILED));
 
         if(!passwordEncoder.matches(password, user.getPassword())){
-            throw new CustomException(HttpStatus.UNAUTHORIZED, "아이디(이메일) 또는 비밀번호가 올바르지 않습니다.");
+            throw new CustomException(ErrorCode.LOGIN_FAILED);
         }
 
         return UserResponse.from(user);

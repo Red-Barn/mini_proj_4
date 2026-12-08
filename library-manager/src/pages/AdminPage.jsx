@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAdminRentals, getAdminSummary } from '../services/adminApi'
+import { isAuthExpired } from '../services/apiClient'
 import '../css/AdminPage.css'
 
 const STATUS_TABS = [
@@ -48,7 +49,7 @@ export default function AdminPage({ onAuthExpired }) {
       })
       .catch((err) => {
         if (controller.signal.aborted) return
-        if (err.message === 'UNAUTHORIZED') {
+        if (isAuthExpired(err)) {
           onAuthExpiredRef.current?.()
         } else {
           setError(err.message)

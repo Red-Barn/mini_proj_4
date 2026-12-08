@@ -1,7 +1,7 @@
-import { readErrorMessage } from "../services/errorMessage.js";
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../css/BookCreatePage.css'
+import { checkDuplicate, createBook } from '../services/bookApi'
 
 function BookCreatePage() {
   const navigate = useNavigate()
@@ -25,34 +25,19 @@ function BookCreatePage() {
     }
 
     setError('')
-    const now = new Date().toISOString()
 
     try {
-      const checkResponse = await fetch(
-          `/api/books?title=${encodeURIComponent(title.trim())}&content=${encodeURIComponent(content.trim())}`
-      )
-      if (!checkResponse.ok) {
-        throw new Error(await readErrorMessage(checkResponse, '중복 검사에 실패했습니다.'))
-      }
-
-      const sameBooks = await checkResponse.json()
+      const sameBooks = await checkDuplicate(title.trim(), content.trim())
       if (sameBooks.duplicate) {
         setError('이미 등록된 도서입니다.')
         return
       }
 
-      const response = await fetch('/api/books', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          author: author.trim(),
-          content: content.trim(),
-        })
+      await createBook({
+        title: title.trim(),
+        author: author.trim(),
+        content: content.trim(),
       })
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, '도서를 등록하지 못했습니다.'))
-      }
 
       navigate('/')
     } catch (err) {

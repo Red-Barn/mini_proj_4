@@ -9,8 +9,9 @@ import { useSearchParams } from 'react-router-dom'
 import { SORT_OPTIONS } from '../components/SortSelect'
 import { PAGE_SIZE_OPTIONS } from '../components/PageSizeSelect'
 import { useFavorites } from '../services/useFavorites'
+import { getBooks } from '../services/bookApi'
+import { isAbortError, isAuthExpired } from '../services/apiClient'
 
-const BASE_URL = '/api/books'
 const VIEW_MODE_KEY = 'viewMode'
 const SORT_MODE_KEY = 'sortMode'
 const ITEM_MODE_KEY = 'itemMode'
@@ -84,12 +85,7 @@ function BookListPage({ onNotice, onAuthExpired }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
     setError('')
-    fetch(BASE_URL + '?' + params, { signal: controller.signal, credentials: 'include' })
-        .then(response => {
-          if (response.status === 401) { onAuthExpired?.(); throw new Error('로그인이 만료됐어요 다시 로그인해주세요') }
-          if (!response.ok) throw new Error('도서를 불러오지 못했어요 서버 연결을 확인해주세요')
-          return response.json()
-        })
+    getBooks(params, controller.signal)
         .then(data => {
           if (controller.signal.aborted) return
           // 마지막 페이지의 책이 지워져서 빈 페이지가 되면 마지막 페이지로 이동
@@ -100,7 +96,11 @@ function BookListPage({ onNotice, onAuthExpired }) {
           setBooks(data.content)
           setTotalElements(data.totalElements)
         })
-        .catch(err => { if (!controller.signal.aborted) setError(err.message) })
+        .catch(err => {
+          if (controller.signal.aborted || isAbortError(err)) return
+          if (isAuthExpired(err)) onAuthExpired?.()
+          setError(err.message)
+        })
         .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
