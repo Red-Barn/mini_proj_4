@@ -2,6 +2,21 @@ import { updateBook } from "./bookApi.js";
 
 const OPENAI_URL = "https://api.openai.com/v1/images/generations";
 
+// 표지를 가로 600px JPEG로 줄여 data URL로 돌려줍니다. (PNG 3~4MB → 약 150KB)
+async function compressImage(dataUrl, maxWidth = 600, quality = 0.8) {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+
+  const scale = Math.min(1, maxWidth / img.naturalWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
 function createCoverPrompt(title, content, customPrompt = "") {
   const extraInstruction = customPrompt.trim()
     ? `\n추가 사용자 요청사항:\n${customPrompt.trim()}\n`
@@ -80,7 +95,7 @@ export async function generateCover(
     throw new Error("생성된 이미지를 받지 못했습니다.");
   }
 
-  return images;
+  return Promise.all(images.map((image) => compressImage(image)));
 }
 export function saveCover(bookId, imageUrl) {
   return updateBook(bookId, { coverImageUrl: imageUrl });
