@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAdminRentals, getAdminSummary } from '../services/adminApi'
 import { isAuthExpired } from '../services/apiClient'
+import './mypage/MyPage.css'
 import '../css/AdminPage.css'
 
 const STATUS_TABS = [
@@ -63,59 +64,67 @@ export default function AdminPage({ onAuthExpired }) {
   }, [status, reloadKey])
 
   return (
-    <section className="admin-page">
-      <div className="admin-header">
+    <section className="mypage-shell admin-shell" aria-labelledby="admin-title">
+      <header className="mypage-heading">
         <div>
-          <h1>관리자 페이지</h1>
-          <p className="admin-subtitle">대여 현황과 연체 도서를 확인할 수 있습니다.</p>
+          <h1 id="admin-title">관리자 페이지</h1>
+          <p><strong>도서관 대여 현황</strong>과 연체 도서를 확인하세요</p>
         </div>
-      </div>
+        <Link className="mypage-browse" to="/">도서 둘러보기 <span aria-hidden="true">↗</span></Link>
+      </header>
 
       {summary && (
-        <div className="admin-summary-grid">
-          <div className="admin-stat-card">
-            <span className="stat-label">전체 도서</span>
-            <strong className="stat-value">{summary.totalBooks}권</strong>
+        <dl className="mypage-summary admin-summary" aria-label="관리 현황 요약">
+          <div>
+            <dt>전체 도서 <span>삭제 도서 제외</span></dt>
+            <dd>{summary.totalBooks}<small>권</small></dd>
+            <p>현재 등록된 도서</p>
           </div>
-          <div className="admin-stat-card">
-            <span className="stat-label">현재 대여 중</span>
-            <strong className="stat-value">{summary.activeRentals}권</strong>
+          <div>
+            <dt>현재 대여 중</dt>
+            <dd>{summary.activeRentals}<small>권</small></dd>
+            <p>연체 도서 포함</p>
           </div>
-          <div className="admin-stat-card is-danger">
-            <span className="stat-label">연체 중</span>
-            <strong className="stat-value">{summary.overdueRentals}권</strong>
+          <div className={summary.overdueRentals > 0 ? 'has-overdue' : ''}>
+            <dt>연체 중</dt>
+            <dd>{summary.overdueRentals}<small>권</small></dd>
+            <p>반납일이 지난 도서</p>
           </div>
-          <div className="admin-stat-card">
-            <span className="stat-label">활성 회원</span>
-            <strong className="stat-value">{summary.activeUsers}명</strong>
+          <div>
+            <dt>활성 회원</dt>
+            <dd>{summary.activeUsers}<small>명</small></dd>
+            <p>탈퇴하지 않은 회원</p>
           </div>
-        </div>
+        </dl>
       )}
 
-      <div className="admin-tabs" role="tablist">
-        {STATUS_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            role="tab"
-            aria-selected={status === tab.value}
-            className={`admin-tab ${status === tab.value ? 'is-active' : ''}`}
-            onClick={() => setStatus(tab.value)}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="admin-list-head">
+        <h2>대여 기록</h2>
+        <div className="admin-tabs" role="tablist" aria-label="대여 상태">
+          {STATUS_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={status === tab.value}
+              className={`admin-tab ${status === tab.value ? 'is-active' : ''}`}
+              onClick={() => setStatus(tab.value)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
-        <p className="admin-empty">불러오는 중...</p>
+        <div className="admin-state" role="status">대여 기록을 불러오는 중입니다…</div>
       ) : error ? (
-        <div className="admin-error" role="alert">
+        <div className="admin-state" role="alert">
           <p>{error}</p>
-          <button type="button" onClick={() => setReloadKey((k) => k + 1)}>다시 시도</button>
+          <button type="button" className="mypage-submit-btn" onClick={() => setReloadKey((k) => k + 1)}>다시 시도</button>
         </div>
       ) : rentals.length === 0 ? (
-        <p className="admin-empty">해당 상태의 대여 기록이 없어요.</p>
+        <div className="admin-state">해당 상태의 대여 기록이 없어요.</div>
       ) : (
         <div className="admin-table-wrap">
           <table className="admin-table">
@@ -131,7 +140,7 @@ export default function AdminPage({ onAuthExpired }) {
             </thead>
             <tbody>
               {rentals.map((rental) => (
-                <tr key={rental.rentalId}>
+                <tr key={rental.rentalId} className={!rental.returnedAt && rental.overdue ? 'is-overdue' : ''}>
                   <td>
                     <Link to={`/books/${rental.bookId}`} className="admin-book-link">
                       {rental.bookTitle}
@@ -147,11 +156,11 @@ export default function AdminPage({ onAuthExpired }) {
                   <td>{formatDate(rental.returnedAt)}</td>
                   <td>
                     {rental.returnedAt ? (
-                      <span className="status-badge is-returned">반납 완료</span>
+                      <span className="admin-badge is-returned">반납 완료</span>
                     ) : rental.overdue ? (
-                      <span className="status-badge is-overdue">연체</span>
+                      <span className="admin-badge is-overdue">연체</span>
                     ) : (
-                      <span className="status-badge is-rented">대여 중</span>
+                      <span className="admin-badge is-renting">대여 중</span>
                     )}
                   </td>
                 </tr>

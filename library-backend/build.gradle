@@ -37,4 +37,6 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// db.json 초기 데이터(표지 이미지 포함 약 80MB)를 Spring 테스트 컨텍스트마다 불러오므로 기본 512MB로는 부족할 수 있음
+	maxHeapSize = '1g'
 }

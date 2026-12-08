@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { FavoritesContext } from '../services/useFavorites'
 import { addFavorite, getMyFavorites, removeFavorite } from '../services/favoriteApi'
 import { ERROR_CODES, isAbortError, isAuthExpired } from '../services/apiClient'
@@ -62,8 +61,7 @@ export default function FavoritesProvider({ user, children, onAuthExpired }) {
     toggleFavorite, isPending: id => loading || pending.includes(String(id)), loading, error }}>
     {error && <div className="bd-notice" role="alert">
       <span>{error}</span>
-      {user && allowed ? <button onClick={() => { setError(''); setLoading(true); setRevision(value => value + 1) }}>다시 시도</button>
-        : !user && <Link to="/login">로그인하기</Link>}
+      {user && allowed && <button onClick={() => { setError(''); setLoading(true); setRevision(value => value + 1) }}>다시 시도</button>}
       <button type="button" title="알림 닫기" aria-label="즐겨찾기 알림 닫기" onClick={() => { setError(''); if (allowed) { setLoading(true); setRevision(value => value + 1) } }}>×</button>
     </div>}
     {children}

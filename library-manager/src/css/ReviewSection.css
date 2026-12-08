@@ -140,16 +140,28 @@
   height: 32px;
   border: none;
   border-radius: 6px;
-  background: #84aaa0;
+  background: #246652;
   color: white;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
+.review-submit-button:hover:not(:disabled) {
+  background: #194c3c;
+}
+
+/* 내용이 없을 때: 흐리게 하지 않고 회색 버튼으로 구분 */
 .review-submit-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  background: #dfe5e0;
+  color: #6c7e76;
+  cursor: not-allowed;
+}
+
+.review-notice {
+  color: #6c7e76;
+  font-size: 13px;
 }
 
 .review-error {

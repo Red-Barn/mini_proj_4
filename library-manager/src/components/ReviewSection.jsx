@@ -9,7 +9,7 @@ import {
 
 import '../css/ReviewSection.css'
 
-export default function ReviewSection({ bookId, user }) {
+export default function ReviewSection({ bookId, user, canWrite = true }) {
   const [reviews, setReviews] = useState([])
   const [content, setContent] = useState('')
   const [editId, setEditId] = useState(null)
@@ -233,7 +233,7 @@ export default function ReviewSection({ bookId, user }) {
       <div className="review-write-section">
         <h2 className="review-title">도서 후기</h2>
 
-        {isUser && (
+        {isUser && canWrite && (
           <form onSubmit={handleCreate}>
             <textarea
               className="review-write-textarea"
@@ -259,7 +259,11 @@ export default function ReviewSection({ bookId, user }) {
           </form>
         )}
 
-        {!user && (
+        {!canWrite && (
+          <p className="review-notice">삭제된 도서에는 새 후기를 작성할 수 없어요.</p>
+        )}
+
+        {canWrite && !user && (
           <p>후기를 작성하려면 로그인해주세요.</p>
         )}
       </div>

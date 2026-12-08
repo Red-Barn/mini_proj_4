@@ -193,7 +193,7 @@ export default function BookDetailPage({ setNotice }) {
               )}
             </div>
 
-            {user?.role === 'ADMIN' && <button
+            {user?.role === 'ADMIN' && !book.deleted && <button
               type="button"
               className="bd-button bd-primary bd-cover-action"
               onClick={() => handleGoToCoverPage(book)}
@@ -212,17 +212,18 @@ export default function BookDetailPage({ setNotice }) {
                 user={user}
                 onNotice={setNotice}
                 onAuthExpired={() => setNotice?.('로그인이 만료됐어요. 다시 로그인해주세요.')}
+                readOnly={book.deleted}
               />
-              <FavoriteButton
+              {!book.deleted && <FavoriteButton
                 isFavorite={isFavorite(book.id)}
                 disabled={isPending(book.id)}
                 onToggle={() => toggleFavorite(book.id)}
                 size={20}
                 variant="circle"
-              />
+              />}
             </div>
 
-            <p className="bd-eyebrow">도서 상세</p>
+            <p className="bd-eyebrow">{book.deleted ? '삭제된 도서' : '도서 상세'}</p>
             <h1 id="detail-title">{book.title || '제목 없음'}</h1>
             <p className="bd-author">{book.author || '저자 정보 없음'}</p>
 
@@ -241,7 +242,12 @@ export default function BookDetailPage({ setNotice }) {
             </dl>
 
             {/* 대여 상태 및 대여하기 버튼 (대여는 USER만 가능) */}
-            {book.rentable != null && (
+            {book.deleted && (
+              <div className="bd-rental">
+                <span className="bd-rental-status is-deleted">삭제된 도서</span>
+              </div>
+            )}
+            {!book.deleted && book.rentable != null && (
               <div className="bd-rental">
                 <span className={`bd-rental-status ${book.rentable ? 'is-available' : 'is-rented'}`}>
                   {book.rentable ? '대여 가능' : '대여 중'}
@@ -261,12 +267,18 @@ export default function BookDetailPage({ setNotice }) {
             )}
             </div>
 
+            {book.deleted && (
+              <p className="bd-deleted-notice" role="status">
+                관리자가 삭제한 도서예요. 대여할 수 없지만 대여 기록과 좋아요·후기는 그대로 볼 수 있어요.
+              </p>
+            )}
+
             <section className="bd-story" aria-labelledby="story-title">
               <h2 id="story-title">책 소개</h2>
               <p>{book.content || '등록된 내용이 없습니다.'}</p>
             </section>
 
-            {user?.role === 'ADMIN' && <div className="bd-actions">
+            {user?.role === 'ADMIN' && !book.deleted && <div className="bd-actions">
               <Link
                 className="bd-button bd-primary"
                 to={`/books/${encodeURIComponent(id)}/edit`}
@@ -291,7 +303,7 @@ export default function BookDetailPage({ setNotice }) {
       )}
 
       {status === 'success' && book && (
-        <ReviewSection bookId={book.id} user={user} />
+        <ReviewSection bookId={book.id} user={user} canWrite={!book.deleted} />
       )}
 
       <dialog

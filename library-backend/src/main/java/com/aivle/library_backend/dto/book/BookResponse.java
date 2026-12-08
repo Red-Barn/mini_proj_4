@@ -15,6 +15,7 @@ public record BookResponse(
         long likeCount,
         Boolean liked,
         Boolean rentable,
+        boolean deleted,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -29,6 +30,7 @@ public record BookResponse(
                 likeCount,
                 null,
                 null,
+                book.isDeleted(),
                 book.getCreatedAt(),
                 book.getUpdatedAt()
         );
@@ -45,6 +47,7 @@ public record BookResponse(
                 likeCount,
                 liked,
                 null,
+                book.isDeleted(),
                 book.getCreatedAt(),
                 book.getUpdatedAt()
         );
@@ -61,6 +64,7 @@ public record BookResponse(
                 likeCount,
                 liked,
                 rentable,
+                book.isDeleted(),
                 book.getCreatedAt(),
                 book.getUpdatedAt()
         );

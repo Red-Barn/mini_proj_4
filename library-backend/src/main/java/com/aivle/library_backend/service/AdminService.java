@@ -33,7 +33,7 @@ public class AdminService {
     public AdminSummaryResponse getSummary() {
         Instant now = Instant.now();
         return new AdminSummaryResponse(
-                bookRepository.count(),
+                bookRepository.countByDeletedAtIsNull(),  // 소프트 삭제된 도서 제외
                 rentalRepository.countByReturnedAtIsNull(),
                 rentalRepository.countByReturnedAtIsNullAndDueAtBefore(now),
                 userRepository.countByDeletedAtIsNull()

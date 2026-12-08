@@ -61,9 +61,11 @@ public class ReviewService {
         return savedReview;
     }
 
-    // 18. 도서별 후기 목록 조회
+    // 18. 도서별 후기 목록 조회 (소프트 삭제된 도서의 후기도 그대로 보여줌)
     public List<Review> getReviewsByBook(Long bookId) {
-        requireBook(bookId);
+        if (!bookRepository.existsById(bookId)) {
+            throw new CustomException(ErrorCode.BOOK_NOT_FOUND);
+        }
 
         List<Review> reviews = reviewRepository
                 .findByBookIdOrderByCreatedAtDesc(bookId);

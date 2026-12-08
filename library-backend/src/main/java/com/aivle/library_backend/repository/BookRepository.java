@@ -21,6 +21,9 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     // 삭제되지 않은 도서인지 확인
     boolean existsByIdAndDeletedAtIsNull(Long id);
 
+    // 삭제되지 않은 도서 수 (관리자 대시보드)
+    long countByDeletedAtIsNull();
+
     // 5-1. 최신 등록순
     @Query("""
             SELECT b FROM Book b
@@ -55,15 +58,14 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     Page<Book> findAllOrderByTitle(@Param("keyword") String keyword, Pageable pageable);
 
     // 5-4. 좋아요순 (동점 시 최신 등록순)
+    // GROUP BY b는 표지(대용량 LOB)까지 묶어 메모리를 많이 쓰므로 서브쿼리로 좋아요 수를 셈
     @Query( value = """
             SELECT b FROM Book b
-            LEFT JOIN Like l ON l.book = b
             WHERE b.deletedAt IS NULL
                 AND(:keyword IS NULL OR :keyword = ''
                    OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(b.author) LIKE LOWER(CONCAT('%', :keyword, '%')))
-            GROUP BY b
-            ORDER BY COUNT(l.id) DESC, b.createdAt DESC
+            ORDER BY (SELECT COUNT(l) FROM Like l WHERE l.book = b) DESC, b.createdAt DESC
             """,
             countQuery = """
             SELECT COUNT(b) FROM Book b

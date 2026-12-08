@@ -11,6 +11,7 @@ export default function LikeButton({
   onNotice,
   onAuthExpired,
   onChange,
+  readOnly = false, // 삭제된 도서: 좋아요 수만 보여주고 누를 수 없음
 }) {
   const [liked, setLiked] = useState(Boolean(initialLiked))
   const [likeCount, setLikeCount] = useState(initialLikeCount ?? 0)
@@ -66,9 +67,10 @@ export default function LikeButton({
       type="button"
       className={`like-button ${liked ? 'is-liked' : ''}`}
       onClick={handleClick}
-      disabled={pending}
+      disabled={pending || readOnly}
       aria-pressed={liked}
-      aria-label={liked ? '좋아요 취소' : '좋아요'}
+      aria-label={readOnly ? `좋아요 ${likeCount}개` : liked ? '좋아요 취소' : '좋아요'}
+      title={readOnly ? '삭제된 도서에는 좋아요를 누를 수 없어요' : undefined}
     >
       <svg
         className="like-icon"

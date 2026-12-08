@@ -76,11 +76,14 @@ public class BookService {
     }
 
     // 6. 도서 상세 조회 (likeCount, liked, rentable 포함)
+    // 소프트 삭제된 도서도 조회됨 (대여 이력·좋아요·후기를 남겨 두기 위해), 응답의 deleted로 구분
     public BookResponse getBookById(Long id, Long userId) {
-        Book book = findBookOrThrow(id);
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new CustomException(ErrorCode.BOOK_NOT_FOUND));
         long likeCount = likeRepository.countByBookId(id);
         boolean liked = userId != null && likeRepository.existsByUserIdAndBookId(userId, id);
-        boolean rentable = !rentalRepository.existsByBookIdAndReturnedAtIsNull(id); // 대여 중이 아니면 대여 가능
+        // 삭제되지 않았고 대여 중이 아니면 대여 가능
+        boolean rentable = !book.isDeleted() && !rentalRepository.existsByBookIdAndReturnedAtIsNull(id);
         return BookResponse.from(book, likeCount, liked, rentable);
     }
 
