@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://library-backend-960196292474.asia-southeast1.run.app/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
