@@ -224,10 +224,10 @@ npm run dev
 | :---: | :---: |
 | <img src="./images/BookCard.png" alt="도서 목록 페이지" width="400" /> | <img src="./images/adminPage.png" alt="관리자 페이지" width="400" /> |
 
-| 마이페이지 · 내 대여 | 도서 상세 후기 목록 |
-| :---: | :---: |
-| <img src="./images/MyRentals.png" alt="내 대여 화면" width="400" /> | <img src="./images/reviewList.png" alt="후기 목록" width="400" /> |
+| 마이페이지 · 내 대여 |                        도서 상세 후기 목록                        |
+| :---: |:-----------------------------------------------------------------:|
+| <img src="./images/MyRentals.png" alt="내 대여 화면" width="400" /> | <img src="./images/ReviewList.png" alt="후기 목록" width="400" /> |
 
-| 후기 작성 및 수정 |
-| :---: |
-| <img src="./images/reviewEdit.png" alt="후기 작성 및 수정" width="400" /> |
+|                             후기 작성 및 수정                             |
+|:-------------------------------------------------------------------------:|
+| <img src="./images/ReviewEdit.png" alt="후기 작성 및 수정" width="400" /> |
