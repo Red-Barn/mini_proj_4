@@ -4,7 +4,6 @@
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/com.aivle.library-backend.main.iml" filepath="$PROJECT_DIR$/.idea/modules/com.aivle.library-backend.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/library-backend.main.iml" filepath="$PROJECT_DIR$/.idea/modules/library-backend.main.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/library-backend.test.iml" filepath="$PROJECT_DIR$/.idea/modules/library-backend.test.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/mini_proj_5.iml" filepath="$PROJECT_DIR$/.idea/mini_proj_5.iml" />
     </modules>
   </component>
