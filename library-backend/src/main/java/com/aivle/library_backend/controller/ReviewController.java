@@ -32,7 +32,6 @@ public class ReviewController {
         return reviewService.getReviewsByBook(id);
     }
 
-
     // 19. 후기 작성
     @PostMapping("/books/{id}/reviews")
     public ResponseEntity<Review> createReview(
