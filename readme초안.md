@@ -95,7 +95,7 @@ npm run dev
 | 권한 | 이메일 | 비밀번호 | 용도 |
 | :--- | :--- | :--- | :--- |
 | `ADMIN` | `admin@example.com` | `1234` | 도서 등록·수정·삭제, 관리자 페이지(`/admin`), 전체 후기 관리 |
-| `USER` | `red_barn@naver.com` | `1234` | 도서 대여·반납, 좋아요, 즐겨찾기, 후기, 마이페이지(`/mypage`) |
+| `USER` |  회원가입 후 사용|  | 도서 대여·반납, 좋아요, 즐겨찾기, 후기, 마이페이지(`/mypage`) |
 
 ---
 
@@ -114,7 +114,7 @@ npm run dev
 | 로그아웃 | `POST` | `/auth/logout` | 전체 | `204`, 세션 무효화 |
 | 내 정보 조회 | `GET` | `/users/me` | 인증 사용자 | `200`, `UserResponse` |
 | 내 정보 수정 | `PATCH` | `/users/me` | 인증 사용자 | `200`, `UserResponse` |
-| 비밀번호 변경 | `PATCH` | `/users/me/password` | `USER` | `204` (현재 비밀번호 검증, 새 비밀번호 8자 이상) |
+| 비밀번호 변경 | `PATCH` | `/users/me/password` | `USER` | `204` (현재 비밀번호 검증, 새 비밀번호 8자 이상, 20자 이하) |
 | 회원 탈퇴 | `DELETE` | `/users/me` | 인증 사용자 | `204` (소프트 삭제, 대여 중 도서 있으면 `409`) |
 
 ### 2) 도서 (`books`)
@@ -171,7 +171,7 @@ npm run dev
 | **양태호** | PM · 조장 | **즐겨찾기 백엔드**(`Favorite` 엔티티·Repository·Service·Controller, UNIQUE 제약 및 로그인 사용자 기반 API), **마이페이지 프론트엔드**(`MyPageLayout`, `MyRentalsPage` 통합, `AccountWithdrawalPage`, 비밀번호 변경 화면 구조, `USER`/`ADMIN` 접근 분리), 팀 일정·QA 조율 |
 | **김병헌** | Backend · Frontend | **도서(`books`)** 엔티티(`TEXT` 표지 컬럼, 소프트 삭제) 및 CRUD·검색 API, **좋아요(`likes`)** 엔티티·유니크 제약·실시간 집계 연동, **관리자(`admin`)** 요약·대여 현황 API 및 `/admin` 대시보드 UI·`AdminRoute` 가드·헤더 권한 분기 |
 | **김연신** | Backend · Infra | **회원·로그인**(Spring Security 세션, BCrypt, `SecurityConfig`), **예외 처리 통일**(`ErrorCode`, `GlobalExceptionHandler`, 프론트 `apiClient.js`), **도서 목록 서버 페이지네이션**(`Pageable`, `BookPageResponse`), **회원·도서 소프트 삭제**, **표지 이미지 압축 및 배포**(Neon PostgreSQL, Docker, Cloud Run, Vercel) |
-| **김은서** | AI · Frontend · 타임키퍼 | **비밀번호 변경** 백엔드(`PATCH /users/me/password`, 현재 비밀번호 검증·8자 이상 규칙) 및 프론트엔드(`PasswordChangePage.jsx`, 배너 알림 전환), 도서 목록·상세 카드 입체감(elevation) 및 로그인 안내 문구 UI 개선 |
+| **김은서** | Backend · Frontend | **비밀번호 변경** 백엔드(`PATCH /users/me/password`, 현재 비밀번호 검증·8자 이상 규칙) 및 프론트엔드(`PasswordChangePage.jsx`, 배너 알림 전환), 도서 목록·상세 카드 입체감(elevation) 및 로그인 안내 문구 UI 개선 |
 | **양채훈** | Backend · Frontend | **도서 대여·반납(`rentals`)** 엔티티·API(1인 3권, 14일, 연체 상태 계산), `active_book_id` 유니크 제약 및 `PESSIMISTIC_WRITE` 행 잠금 기반 동시성 제어, 도서 상세 대여 상태·대여하기 버튼 및 초기 내 대여 화면(`MyRentalsPage`) 구현 |
 | **조대희** | Backend · Frontend | **후기(`reviews`)** 엔티티·CRUD API, `@AuthenticationPrincipal LoginUser` 기반 권한 검증(작성자·`ADMIN`), 작성자 이름 연동, 프론트엔드 `ReviewSection` 컴포넌트 및 `reviewApi.js` 구현 |
 
@@ -195,19 +195,24 @@ npm run dev
     - **문제**: 원본 Base64 표지(장당 약 3.5MB)로 인해 목록 20건 로딩에 약 27초(70MB)가 소요되고 Neon 무료 전송량(5GB)이 빠르게 소진되었습니다.
     - **해결**: Canvas API로 표지를 가로 600px JPEG(110~150KB)로 압축해 로딩 시간을 약 1.2초(2.6MB)로 단축했습니다.
 
-### 3) DB 마이그레이션 및 에러 응답 통일
-- **PostgreSQL `@Lob` 매핑 및 에러 분기 깨짐**
-    - **문제**: H2에서 PostgreSQL(Neon)로 전환 시 `@Lob String`이 `oid` 타입으로 생성되었고, 프론트엔드가 에러 메시지 문자열로 분기해 백엔드 문구 변경 시 오류가 발생했습니다.
-    - **해결**: 표지·본문 컬럼을 `@Column(columnDefinition = "TEXT")`로 변경하고, 백엔드 `ErrorCode` enum과 프론트엔드 공통 `apiClient.js`를 도입해 모든 분기를 `err.code` 기준으로 통일했습니다.
-
-### 4) 배포 및 프론트엔드 연동
-- **Vercel 프록시 환경 CORS 403 오류**
-    - **문제**: 배포 환경에서 목록 조회(`GET`)는 정상이나 로그인(`POST`) 시 `403`이 발생했습니다.
-    - **해결**: Vercel이 전달하는 `Origin` 헤더를 허용하도록 `WebConfig`에서 `CORS_ALLOWED_ORIGINS` 환경변수를 `allowedOriginPatterns`로 적용했습니다.
+### 3) 기능 오류 수정 및 프론트엔드 연동
+- **로그아웃 후 화면이 로그인 상태로 남음**
+    - **문제**: 로그아웃 API가 `200` + 빈 본문을 반환했는데 프론트엔드가 `response.json()`을 호출해 파싱 오류가 발생했고, 로그아웃 처리가 끝나지 않았습니다.
+    - **해결**: 백엔드는 `204 No Content`로 응답하도록 바꾸고, 프론트엔드는 본문이 비어 있으면 `null`을 반환하도록 수정했습니다.
+- **AI 표지가 있는 도서만 대여 실패 (`409` "이미 대여 중")**
+    - **문제**: 대여 테이블에 복사해 두던 표지 컬럼이 `VARCHAR(255)`여서 AI 표지(긴 문자열)를 저장할 때 DB 오류가 발생했고, 서비스가 이 DB 예외를 모두 중복 대여로 간주해 `409`로 잘못 변환했습니다.
+    - **해결**: 도서가 소프트 삭제로 남아 있어 복사본이 필요 없으므로 `Rental`의 복사 컬럼을 제거했습니다. 또한 DB 예외를 한 가지 의미로 단정해 변환하지 않도록 했습니다.
 - **권한별 UI 분리 및 알림 개선**
     - **문제**: 일반 사용자 전용 마이페이지와 관리자 화면의 진입 경로가 혼재되었고, 비밀번호 변경 시 브라우저 `alert` 창이 화면 흐름을 끊었습니다.
     - **해결**: `MyPageLayout`과 `AdminRoute`로 권한별 접근을 분리하고, 공통 배너 알림으로 성공·오류 안내를 통일했습니다.
 
+### 4) DB 마이그레이션 및 배포
+- **PostgreSQL `@Lob` 매핑 및 에러 분기 깨짐**
+    - **문제**: H2에서 PostgreSQL(Neon)로 전환 시 `@Lob String`이 `oid` 타입으로 생성되었고, 프론트엔드가 에러 메시지 문자열로 분기해 백엔드 문구 변경 시 오류가 발생했습니다.
+    - **해결**: 표지·본문 컬럼을 `@Column(columnDefinition = "TEXT")`로 변경하고, 백엔드 `ErrorCode` enum과 프론트엔드 공통 `apiClient.js`를 도입해 모든 분기를 `err.code` 기준으로 통일했습니다.
+- **Vercel 프록시 환경 CORS 403 오류**
+    - **문제**: 배포 환경에서 목록 조회(`GET`)는 정상이나 로그인(`POST`) 시 `403`이 발생했습니다.
+    - **해결**: Vercel이 전달하는 `Origin` 헤더를 허용하도록 `WebConfig`에서 `CORS_ALLOWED_ORIGINS` 환경변수를 `allowedOriginPatterns`로 적용했습니다.
 ---
 
 ## 7. 주요 구현 결과
@@ -228,6 +233,6 @@ npm run dev
 | :---: |:-----------------------------------------------------------------:|
 | <img src="./images/MyRentals.png" alt="내 대여 화면" width="400" /> | <img src="./images/ReviewList.png" alt="후기 목록" width="400" /> |
 
-|                             후기 작성 및 수정                             |
-|:-------------------------------------------------------------------------:|
-| <img src="./images/ReviewEdit.png" alt="후기 작성 및 수정" width="400" /> |
+|                             후기 작성 및 수정                             |                             삭제된 책 페이지 조회                            |
+|:-------------------------------------------------------------------------:|:-------------------------------------------------------------------------:|
+| <img src="./images/ReviewEdit.png" alt="후기 작성 및 수정" width="400" /> | <img src="./images/deletedBook.png" alt="삭제된 책 페이지 조회" width="400" /> |
