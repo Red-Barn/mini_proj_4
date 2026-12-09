@@ -230,4 +230,4 @@ npm run dev
 
 | 후기 작성 및 수정 |
 | :---: |
-| <img src="./images/reviewList.png" alt="후기 작성 및 수정" width="400" /> |
+| <img src="./images/reviewEdit.png" alt="후기 작성 및 수정" width="400" /> |
