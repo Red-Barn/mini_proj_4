@@ -16,7 +16,7 @@
 
 기존 `json-server` 기반의 도서 관리 화면을 Spring Boot + JPA 백엔드로 전환하고, 도서 좋아요 기능과 관리자 전용 대시보드를 구현했습니다.
 
-- **도서 (`books`)**: 도서 목록·검색·정렬·상세 조회, 관리자 전용 도서 등록·수정·소프트 삭제, `db.json` 기반 초기 도서 데이터 자동 적재
+- **도서 (`books`)**: 도서 목록·검색·정렬·상세 조회, 관리자 전용 도서 등록·수정·소프트 삭제
 - **좋아요 (`likes`)**: 일반 회원(`USER`) 전용 좋아요 등록·취소, DB 유니크 제약 기반 중복 방지, 도서 목록/상세 응답 내 좋아요 수 및 사용자 좋아요 여부 실시간 집계
 - **관리자 (`admin`)**: `ADMIN` 권한 전용 요약 통계(전체 도서·대여 중·연체 중·활성 회원) 및 상태별 전체 대여 현황 조회 대시보드
 
@@ -58,13 +58,6 @@ npm run dev
 
 - 접속 주소: `http://localhost:5173`
 
-### 3) 테스트 계정
-
-| 권한 | 이메일 | 비밀번호 | 용도 |
-| ----- | ----- | ----- | ----- |
-| `ADMIN` | `admin@example.com` | `1234` | 도서 등록·수정·삭제, 관리자 페이지(`/admin`) |
-| `USER` | `red_barn@naver.com` | `1234` | 도서 조회, 좋아요 등록·취소 |
-
 ## 4. API 명세
 
 - **Base URL**: `http://localhost:8080` (프론트엔드에서는 `/api` 접두사로 호출)
@@ -75,10 +68,10 @@ npm run dev
 
 | 기능 | Method | Endpoint | 권한 | 설명 |
 | ----- | ----- | ----- | ----- | ----- |
-| 목록·검색·정렬 | `GET` | `/books` | 전체 | `page`, `size`(최대 50), `sort`(`latest`, `updated`, `title`, `likes`), `keyword`, `favoriteOnly` 지원 |
+| 목록·검색·정렬 | `GET` | `/books` | 전체 | `page`, `size`(최대 50), `sort`(`latest`, `updated`, `title`, `likes`), `keyword` 지원 |
 | 중복 검사 | `GET` | `/books?title={t}&content={c}` | 전체 | 제목·내용 동일 도서 존재 여부 확인 |
 | 상세 조회 | `GET` | `/books/{id}` | 전체 | 도서 정보, 좋아요 수/여부, 대여 가능 여부 반환 |
-| 도서 등록 | `POST` | `/books` | `ADMIN` | 제목(100자), 저자(50자), 내용 공백/중복 검증 후 등록 |
+| 도서 등록 | `POST` | `/books` | `ADMIN` | 제목(100자), 저자(50자), 내용 공백 검증 후 등록 |
 | 도서 수정·표지 저장 | `PATCH` | `/books/{id}` | `ADMIN` | 전달된 필드만 부분 수정 (`coverImageUrl` 포함) |
 | 도서 삭제 | `DELETE` | `/books/{id}` | `ADMIN` | `deletedAt` 기록(소프트 삭제), 대여 중 도서는 `409 Conflict` |
 
@@ -135,14 +128,14 @@ npm run dev
 
 ### Backend
 
-- **도서 (`books`)**: `Book` 엔티티(`@Lob` 표지 컬럼, 소프트 삭제), 도서 CRUD 및 정렬/검색 API, `LibraryBackendApplication`의 `db.json` 초기 도서 적재(`CommandLineRunner`)
+- **도서 (`books`)**: `Book` 엔티티(`TEXT` 표지 컬럼, 소프트 삭제), 도서 CRUD 및 정렬/검색 API
 - **좋아요 (`likes`)**: `Like` 엔티티 및 `(user_id, book_id)` 유니크 제약 설계, 좋아요 등록·취소 API, 도서 조회 시 좋아요 수 및 사용자별 좋아요 여부 집계 연동
 - **관리자 (`admin`)**: `AdminController`, `AdminService`, `AdminSummaryResponse`, `AdminRentalResponse` 구현, `ADMIN` 권한 전용 라우트 보호
 
 ### Frontend
 
 - **관리자 페이지 (`/admin`)**: `AdminPage.jsx`, `AdminPage.css`, `adminApi.js`, `AdminRoute` 접근 가드 구현 및 마이페이지와 통일된 카드형 대시보드 UI 적용
-- **라우팅·헤더 병합**: `App.jsx`, `Header.jsx`에서 관리자 메뉴(`관리자 페이지`, `책 등록`)와 일반 회원 메뉴(`마이페이지`) 권한별 분기 처리
+- **라우팅·헤더 병합**: `App.jsx`, `Header.jsx`에서 관리자 메뉴(`관리자 페이지`, `책 등록`) 분기 처리
 
 ## 6. 트러블슈팅
 
@@ -156,12 +149,12 @@ npm run dev
 - **문제**: 초기 개발 단계에서 `db.json`을 읽어 시드 도서 데이터를 적재하는 과정에서 ① `FileNotFoundException: class path resource [db.json]` 오류, ② Base64 표지 이미지 문자열 길이 초과 위험이 발생했습니다.
 - **해결**:
   1. `db.json`을 `library-backend/src/main/resources/` 경로에 배치해 클래스패스 리소스 로딩 오류를 해결했습니다.
-  2. `Book.coverImageUrl`에 `@Lob`을 적용해 대용량 Base64 이미지도 DB에 정상 저장되도록 처리했습니다.
-- **비고**: 이후 서버 환경이 변경됨에 따라 `db.json` 초기 적재 로직은 최종 코드에서 제거되었습니다.
+  2. `Book.coverImageUrl`에 `TEXT` 컬럼을 적용해 대용량 Base64 이미지도 DB에 정상 저장되도록 처리했습니다.
+- **비고**: `db.json` 기반 초기 적재 로직은 초기 개발 단계에서만 사용했으며, 이후 서버 환경이 변경됨에 따라 현재는 사용하지 않고 있습니다.
 
 ## 7. 주요 구현 결과
 
-- **도서 관리 (`books`)**: 초기 시드 데이터(`db.json`) 자동 적재, 소프트 삭제 및 대여 중 도서 삭제 차단, 목록/검색/상세 API 안정화
+- **도서 관리 (`books`)**: 소프트 삭제 및 대여 중 도서 삭제 차단, 목록/검색/상세 API 안정화
 - **좋아요 (`likes`)**: 중복 없는 좋아요 등록·취소, 도서 목록(좋아요순 정렬 포함) 및 상세 화면과의 실시간 집계 연동
 - **관리자 대시보드 (`/admin`)**: 전체 도서·대여 중·연체 중·활성 회원 4개 지표 요약 카드와 상태별(`대여 중`, `연체 중`, `반납 완료`, `전체 기록`) 대여 현황 테이블 구현
 
